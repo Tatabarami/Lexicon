@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon — Learning Pythonics</title>
-<link rel="stylesheet" href="style.css?v=8.2.1">
+<link rel="stylesheet" href="style.css?v=9.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="auth.js?v=8.1.1" defer></script>
 <script src="sync.js?v=8.1" defer></script>
-<script src="script.js?v=8.2" defer></script>
+<script src="graph.js?v=9.0" defer></script>
+<script src="script.js?v=9.0" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -33,6 +34,7 @@
 <nav aria-label="Modo" id="navigation">
 <button type="button" data-mode="dictionary" aria-pressed="true">Dicionário</button>
 <button type="button" data-mode="flashcards" aria-pressed="false">Flashcards</button>
+<button type="button" data-mode="graph" aria-pressed="false">Knowledge Graph</button>
 <button type="button" data-mode="matrix" data-owner-only aria-pressed="false">Knowledge Matrix</button>
 <button type="button" data-mode="manage" data-owner-only aria-pressed="false">Gerenciar</button>
 </nav>
@@ -76,6 +78,31 @@
 <div data-owner-only id="grades" hidden><p>Como foi sua lembrança?</p><div class="grades"><button data-grade="again">Não lembrei<small>10 min</small></button><button data-grade="hard">Difícil<small id="hard-delay">1 dia</small></button><button data-grade="good">Lembrei<small id="good-delay">3 dias</small></button></div></div>
 <div class="between controls"><button id="prev" class="secondary">Anterior</button><button id="next" class="secondary">Próximo</button><button id="restart" class="secondary" hidden>Atualizar revisão</button></div>
 <p id="empty" class="muted" hidden></p>
+</section>
+<section id="graph" hidden>
+<div class="graph-toolbar">
+  <label for="graph-focus">Conceito central</label>
+  <select id="graph-focus"></select>
+  <label for="graph-filter">Relações</label>
+  <select id="graph-filter"><option value="all">Todas</option><option value="typed">Somente classificadas semanticamente</option><option value="generic">Ainda não classificadas</option></select>
+</div>
+<p id="graph-summary" class="muted" aria-live="polite"></p>
+<div class="graph-scroll" id="graph-scroll" tabindex="0" aria-label="Mapa de relações, rolável">
+  <div id="graph-stage" class="graph-stage" role="group" aria-label="Nós da rede conceitual"></div>
+</div>
+<div class="graph-pagination between">
+  <button id="graph-prev" type="button" class="secondary">Anterior</button>
+  <span id="graph-page" class="muted"></span>
+  <button id="graph-next" type="button" class="secondary">Próximas</button>
+</div>
+<div data-owner-only class="graph-legend" aria-label="Legenda de confiança">
+  <span class="muted">Confiança</span>
+  <span class="graph-key" data-level="0">—</span><span class="graph-key" data-level="1">1</span><span class="graph-key" data-level="2">2</span><span class="graph-key" data-level="3">3</span><span class="graph-key" data-level="4">4</span><span class="graph-key" data-level="5">5</span>
+  <span class="muted graph-legend-note">Tamanho: importância · Contorno: interesse</span>
+</div>
+<div id="graph-detail" class="graph-detail"></div>
+<h2 class="graph-list-heading">Conexões do conceito</h2>
+<div id="graph-connections"></div>
 </section>
 <section data-owner-only id="matrix" hidden>
 <h2>Knowledge Matrix</h2>

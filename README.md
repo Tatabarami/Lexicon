@@ -1,6 +1,6 @@
 # Lexicon — Learning Pythonics: A Relational Approach
 
-Versão 8.2.1 — leitura pública sem cadastro, acesso administrativo por código
+Versão 9.0 — leitura pública sem cadastro, acesso administrativo por código
 temporário (OTP), sem senha. Preserva o tema, o acervo e o armazenamento da 8.0.
 
 ## Atualização
@@ -55,6 +55,33 @@ Os arquivos estáticos do GitHub Pages são públicos por natureza. Os dados
 privados do Supabase permanecem protegidos pelas regras RLS. A cópia local do
 proprietário permanece no navegador após logout; pessoas com acesso físico ao
 mesmo perfil podem inspecioná-la. Use um perfil próprio.
+
+## Knowledge Graph (versão experimental)
+
+Nova aba pública para explorar os conceitos ativos. Selecione o conceito
+central ou clique em um nó; o mapa reúne relações já existentes que saem do
+conceito ou apontam para ele. São apresentados até oito vizinhos por página,
+para manter legibilidade, com a lista completa de conexões abaixo.
+Cada conexão identificada pela direção A → B representa um vínculo registrado,
+não uma afirmação de causalidade. Linhas verdes e etiquetas semânticas indicam
+relações anotadas; linhas neutras indicam associações ainda sem classificação.
+O filtro permite acompanhar as duas categorias separadamente. Uma primeira
+seleção de 27 vínculos dirigidos foi anotada com base na documentação oficial.
+As demais relações permanecem sem tipo, para evitar inferências arbitrárias.
+Essas anotações são editoriais e estáticas em graph.js nesta versão; a edição
+sincronizada dos tipos pelo administrador será implementada numa etapa posterior.
+
+No modo administrador, a cor e número do nó refletem confiança, seu diâmetro
+reflete importância e a espessura da borda reflete interesse pessoal. Visitantes
+veem nós neutros, sem os dados pessoais. O botão de abrir verbete preserva o
+índice alfabético e leva ao conceito escolhido. O mapa pode rolar na horizontal
+em telas pequenas; a lista textual oferece a alternativa completa de navegação.
+Não há nova tabela, migração SQL nem alteração de esquema. Os dados e o acesso
+administrativo existentes foram preservados. Atualize index.html, style.css,
+script.js, graph.js e README.md em um único commit; graph.js é o único arquivo novo.
+As verificações simuladas incluíram navegação, filtro semântico, acesso de
+leitor e administrador e preservação dos controles anteriores. A renderização
+e a integração em produção ainda precisam de conferência.
 
 ## Identidade visual — Minimalismo editorial
 

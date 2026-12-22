@@ -363,3 +363,42 @@ footer p { font-size:.78rem; margin:.2rem 0; }
   .account-bar { align-items:flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { button, summary, select { transition:none; } }
+
+/* 9.0 — Knowledge Graph; editorial canvas, readable at narrow widths. */
+.graph-toolbar { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:.35rem .9rem; }
+.graph-toolbar label { font-size:.8rem; color:var(--muted); }
+.graph-toolbar label[for="graph-focus"] { grid-column:1;grid-row:1; }
+.graph-toolbar label[for="graph-filter"] { grid-column:2;grid-row:1; }
+.graph-toolbar select { grid-row:2; max-width:100%; width:100%; min-width:0; font-size:.87rem; }
+#graph-summary { margin:1.1rem 0 .6rem; font-size:.82rem; }
+.graph-scroll { overflow:auto; max-width:100%; border:1px solid var(--line); border-radius:.65rem; background:var(--surface); }
+.graph-stage { width:700px; height:510px; margin:auto; position:relative; overflow:hidden; }
+.graph-edge { height:1px; background:var(--line); position:absolute; transform-origin:0 50%; pointer-events:none; }
+.graph-edge-typed { height:2px; background:var(--accent); opacity:.6; }
+.graph-node { position:absolute; transform:translate(-50%,-50%); width:112px; padding:0; border:0; color:var(--text); background:transparent; display:flex; flex-direction:column; align-items:center; gap:.35rem; font-size:.75rem; line-height:1.2; z-index:1; }
+.graph-circle { border:solid var(--graph-outline,var(--accent)); background:var(--graph-color,var(--soft)); border-radius:50%; color:var(--graph-ink,var(--text)); display:grid; place-items:center; font-size:1rem; font-weight:700; flex-shrink:0; }
+.graph-node-label { overflow-wrap:anywhere; text-align:center; background:var(--surface); padding:.2rem .22rem; border-radius:.2rem; max-width:112px; }
+.graph-central .graph-circle { outline:2px solid var(--text);outline-offset:4px; }
+.graph-node:hover .graph-node-label, .graph-node:focus-visible .graph-node-label { color:var(--accent); text-decoration:underline; }
+.graph-circle[data-level="1"],.graph-key[data-level="1"] { --graph-color:#b91c1c;--graph-outline:#831717;--graph-ink:#fff; }
+.graph-circle[data-level="2"],.graph-key[data-level="2"] { --graph-color:#c2410c;--graph-outline:#96320b;--graph-ink:#fff; }
+.graph-circle[data-level="3"],.graph-key[data-level="3"] { --graph-color:#a16207;--graph-outline:#774a05;--graph-ink:#fff; }
+.graph-circle[data-level="4"],.graph-key[data-level="4"] { --graph-color:#4d7c0f;--graph-outline:#395a0d;--graph-ink:#fff; }
+.graph-circle[data-level="5"],.graph-key[data-level="5"] { --graph-color:#15803d;--graph-outline:#0d5d2b;--graph-ink:#fff; }
+.graph-pagination { margin:.6rem 0 1rem; }
+.graph-legend { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin:.8rem 0; font-size:.78rem; }
+.graph-key { padding:.1rem .45rem; border-radius:.3rem; background:var(--graph-color,var(--soft)); color:var(--graph-ink,var(--text)); font-size:.8rem; }
+.graph-legend-note { flex-basis:100%;font-size:.78rem; }
+.graph-detail { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:1.3rem 0; margin:1.2rem 0; }
+.graph-detail h2 { font-size:1.45rem; margin:0 0 .4rem; }
+.graph-detail p { margin:.4rem 0; }
+.graph-list-heading { font-size:1rem; }
+.graph-connection-list { margin:0; padding:0; list-style:none; }
+.graph-connection-list li { border-bottom:1px solid var(--line); padding:.8rem 0; }
+.graph-connection-title { text-align:left; font-weight:700; }
+.graph-relation-row { display:flex; align-items:baseline; flex-wrap:wrap; gap:.3rem .6rem; color:var(--muted); font-size:.78rem; margin:.3rem 0; }
+.graph-type { background:var(--soft); border-radius:.3rem; padding:.1rem .35rem; }
+.graph-type.typed { background:var(--hover); color:var(--accent); }
+.graph-relation-row a { color:var(--accent); }
+.related .graph-link { border-color:transparent; text-decoration:underline; text-underline-offset:.15rem;}
+@media (max-width:560px){.graph-toolbar {grid-template-columns:minmax(0,1fr);} .graph-toolbar label[for="graph-focus"]{grid-row:1;grid-column:1;} #graph-focus{grid-row:2;} .graph-toolbar label[for="graph-filter"]{grid-row:3;grid-column:1;} #graph-filter{grid-row:4;} }

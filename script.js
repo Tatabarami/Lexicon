@@ -1,4 +1,4 @@
-/* Lexicon — versão 8.2
+/* Lexicon — versão 9.0
  * Compatível com o armazenamento das versões 5 e 6.
  * Mantém a chave de armazenamento das versões anteriores.
  */
@@ -15,6 +15,7 @@ const slug = value => norm(value).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, 
 const collator = new Intl.Collator("pt-BR", {sensitivity: "base"});
 
 let cloud = null;
+let graph = null;
 let ownerMode=false;
 let lastLocalWrite = null;
 let localReadIssue = false;
@@ -289,14 +290,16 @@ function button(text,action,cls="textbutton"){
   const b=el("button",text,cls);b.type="button";b.addEventListener("click",action);return b;
 }
 function selectMode(next) {
-  if(!ownerMode&&next!=="dictionary"&&next!=="flashcards")return;
+  if(!ownerMode&&next!=="dictionary"&&next!=="flashcards"&&next!=="graph")return;
   mode=next;
-  for(const id of ["dictionary","flashcards","matrix","manage"])$(id).hidden=id!==next;
+  for(const id of ["dictionary","flashcards","graph","matrix","manage"])$(id).hidden=id!==next;
   document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===next)));
   if(next==="dictionary")renderDictionary();
   if(next==="flashcards")resetQueue();
   if(next==="matrix")renderMatrix();
+  if(next==="graph"){if(graph)graph.render();else note("Não foi possível carregar a rede de conhecimento. Confira graph.js.");}
 }
+function showGraph(id){if(!graph)return;graph.focus(id);selectMode("graph");}
 function initialLetter(c){return Array.from(norm(c.term.trim()).toUpperCase())[0]||"#";}
 function showConcept(id) {
   const target=conceptById.get(id);if(!target)return;
@@ -377,6 +380,7 @@ function renderDictionary(focusLetter=false){
     if(related.length){
       const row=el("div",undefined,"related");row.append(el("span","Conceitos relacionados:","muted"));
       for(const item of related)row.append(button(item.term,()=>showConcept(item.id)));
+      if(graph&&activeIds.has(c.id))row.append(button("Ver na rede",()=>showGraph(c.id),"graph-link"));
       article.append(row);
     }
     result.appendChild(article);
@@ -676,6 +680,7 @@ function applyCloudState(value) {
   if (mode === "dictionary") renderDictionary();
   else if (mode === "flashcards") resetQueue();
   else if (mode === "matrix") renderMatrix();
+  else if (mode === "graph"&&graph) graph.render();
   // Do not reset a form the user might be editing.
   stats();
 }
@@ -720,6 +725,11 @@ async function init() {
   mergeConcepts();
   if(ownerMode)clearEditor();
   bindEvents();
+  if(window.LexiconGraph)graph=window.LexiconGraph.mount({
+    getConcepts:()=>concepts, isOwner:()=>ownerMode,
+    getConfidence:confidenceFor, getImportance:importanceFor, getInterest:interestFor,
+    openConcept:showConcept
+  });
   selectMode("dictionary");
   $("workspace").hidden=false;
   if (ownerMode && window.LexiconSync) {
