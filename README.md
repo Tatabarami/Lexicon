@@ -1,3 +1,21 @@
+# Lexicon 11.2 — Ciência Olfativa
+Terceiro workspace, 200 conceitos em oito categorias, com inglês e terminologia em português, relações, 16 pares comparativos e 200 representações esquemáticas. Ciência Olfativa abre por padrão. A matriz inicial é inspirada no Foodpairing, sem replicar o livro. Textos autorais de estudo; o terceiro nível oferece referências e guias de leitura, não citações literais ou revisão individual exaustiva. A revisão científica individual permanece pendente. Diagramas textuais e fórmulas esquemáticas não são resultados experimentais.
+
+## Instalação
+Execute setup-olfato.sql (fora da pasta pública) no Supabase. Atualize a pasta lexicon-workspaces-11, incluindo ambos os catálogos. O registro de Ciência Olfativa é criado sem atualizar os existentes. A sincronização genérica e as políticas anteriores são reutilizadas.
+
+## Referências de trabalho
+- Foodpairing: https://www.foodpairing.com/how-to-interpret-an-aroma-profile/
+- INSPIRE: https://foodpairing.github.io/inspire_kg/
+- IUPAC: https://goldbook.iupac.org/
+- IUPAC Henry: https://iupac.org/recommendation/henrys-law-constants/
+- NCBI: https://www.ncbi.nlm.nih.gov/books/NBK11039/
+- NCBI: https://www.ncbi.nlm.nih.gov/books/NBK92786/
+- Doty: https://pmc.ncbi.nlm.nih.gov/articles/PMC6051764/
+- Steinhaus: capítulo GC-O, Royal Society of Chemistry, 2019.
+- Ahn et al. (2011): https://www.nature.com/articles/srep00196
+
+## Histórico das versões 11.1 e 11.0
 # Lexicon 11.1 Beta 2 — Italiano com edição privada
 A versão introduz um catálogo público separado de 250 lemas: 175 gerais e 75 intelectuais; 100 verbos, 75 substantivos, 40 adjetivos e 35 advérbios/marcadores. As traduções, explicações italianas e frases são textos editoriais originais. A seleção é qualitativa, inspirada no NVdB e no corpus KIParla, não um ranking computado de frequência. As transcrições amplas são preliminares e precisam de conferência individual no DOP; não são reproduções certificadas do dicionário. Há 16 notas etimológicas documentadas, baseadas nas páginas específicas da Treccani; nos demais 234 verbetes, a revisão etimológica permanece pendente, sem inventar uma origem. Os links de busca são referências de consulta, não confirmação de análise individual. Inclui relações lexicais internas e doze comparações didáticas.
 

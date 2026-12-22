@@ -18,7 +18,7 @@ function create(initial,pythonSeed,config,catalogs=new Map()){
     const taxonomy=window.LexiconTaxonomy.create(isPython?pythonSeed:{domains:[],links:[]},records.map(c=>c.id),row.id);
     for(const record of records){
       if(concepts.has(record.id))fail("ID de conceito duplicado.");
-      if(!isPython&&!record.id.startsWith("it-")&&row.id==="italiano")fail("ID italiano fora do escopo.");
+      if(!isPython&&row.idPrefix&&!record.id.startsWith(row.idPrefix))fail("ID de conceito fora do escopo do workspace.");
       concepts.set(record.id,{workspaceId:row.id,record:clone(record)});
     }
     spaces.set(row.id,{id:row.id,name,archived:!row.active,taxonomy});

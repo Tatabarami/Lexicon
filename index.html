@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://gonyshbafxtjjargilcx.supabase.co; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'self'">
-<link rel="stylesheet" href="style.css?v=11.1-beta1">
+<link rel="stylesheet" href="style.css?v=11.2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="auth.js?v=11-beta2" defer></script>
 <script src="graph.js?v=10.0" defer></script>
 <script src="learning.js?v=11-beta2.1" defer></script>
-<script src="comparisons.js?v=11.1-beta1" defer></script>
+<script src="comparisons.js?v=11.2" defer></script>
 <script src="representations.js?v=10.2" defer></script>
 <script src="taxonomy-seed.js" defer></script>
 <script src="taxonomy.js" defer></script>
-<script src="workspaces.js?v=11.1-beta1" defer></script>
+<script src="workspaces.js?v=11.2" defer></script>
 <script src="sync-python.js?v=11-beta2" defer></script>
 <script src="sync-workspace.js?v=11.1-beta2" defer></script>
-<script src="script.js?v=11.1-beta2" defer></script>
+<script src="script.js?v=11.2" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -26,7 +26,7 @@
   <summary id="workspace-toggle"><span class="workspace-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span><span id="workspace-current-name">Workspace</span><span class="workspace-chevron" aria-hidden="true">⌄</span></summary>
   <div id="workspace-list" class="workspace-options" role="group" aria-label="Selecionar workspace"></div>
 </details>
-<h1>Lexicon<span>.</span></h1><p>Relational Knowledge System - A Tailored Approach</p>
+<h1>Lexicon<span>.</span></h1><p>Relational Knowledge System - A Tailored Approach</p><p id="workspace-subtitle" hidden></p>
 </header>
 <div class="account-bar" data-auth-only><div><strong id="account-role"></strong> · <span id="account-email"></span></div><button type="button" class="textbutton" id="account-logout">Sair</button></div>
 <details class="cloud-panel" id="cloud-panel" data-auth-only>
@@ -61,7 +61,7 @@
 <button type="button" data-mode="evolution" data-owner-only aria-pressed="false">Evolução</button>
 <button type="button" data-mode="manage" data-owner-only hidden aria-pressed="false">Gerenciar</button>
 </nav>
-<p id="italian-study-status" class="muted" data-auth-only hidden>Italiano: dados pessoais indisponíveis. Confira a configuração do workspace no painel da nuvem.</p>
+<p id="italian-study-status" class="muted" data-auth-only hidden>Dados pessoais indisponíveis. Confira a configuração do workspace no painel da nuvem.</p>
 <p id="notice" role="status" hidden></p>
 <section id="dictionary" hidden>
 <div class="search-field">
@@ -155,6 +155,7 @@
 <p id="representation-count" class="muted" aria-live="polite"></p>
 <div id="representation-result"></div>
 <section class="token-legend" id="italian-phonetic-legend" hidden><h3>Chave fonética</h3><p class="muted">[ ] transcrição ampla sugerida; ˈ marca a sílaba tônica. Os rascunhos não substituem a pronúncia documentada; confirme vogais abertas/fechadas, consoantes e variação regional no DOP.</p></section>
+<section class="token-legend" id="olfactory-legend" hidden><h3>Chave de representação</h3><p class="muted">→ sequência ou influência conforme o contexto; ⇌ equilíbrio ou associação reversível; ≠ distinção; ↑/↓ aumento/redução; ┤ inibição. Esquemas didáticos, sem escala anatômica nem medições experimentais.</p></section>
 <section class="token-legend" id="python-token-legend" aria-labelledby="token-legend-title" hidden>
 <h3 id="token-legend-title">Chave de cores</h3>
 <ul>

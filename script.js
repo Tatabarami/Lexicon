@@ -1,9 +1,9 @@
-/* Lexicon 11.1-beta.2; workspaces autônomos. */
+/* Lexicon 11.2; workspaces autônomos. */
 (function () {
 "use strict";
 
 let workspaceConfig=null,registry=null,workspaceId="";
-const catalogs=new Map(),phoneticMetadata=new Map(),workspacePrivate=new Map();
+const catalogs=new Map(),phoneticMetadata=new Map(),olfactoryMetadata=new Map(),workspacePrivate=new Map();
 let originalSnapshot=null,privateSnapshot=null;
 let CAN_WRITE=false;
 let publishedOK=false,archiveOK=false;
@@ -298,16 +298,19 @@ function openWorkspace(id){
   workspaceId=id;activeLetter="";comparePair=[];representationFocus="";queue=[];position=0;revealed=false;
   $("navigation").hidden=false;
   $("workspace-toggle").setAttribute("aria-label","Workspace — atual: "+registry.name(id));
+  $("workspace-subtitle").textContent="["+(workspaceConfig.find(w=>w.id===id)?.label||registry.name(id))+ "]";
+  $("workspace-subtitle").hidden=false;
   for(const field of ["search","category","study-category","representation-search","representation-concept","compare-a","compare-b","recall-answer"])$(field).value="";
   $("study-format").value="definition";$("graph-filter").value="all";$("compare-mode").value="guided";$("compare-kind").value="";
-  $("representation-heading-title").textContent=id==="python"?"Representações em código-fonte":id==="italiano"?"Representações fonéticas":"Representações";
+  $("representation-heading-title").textContent=id==="python"?"Representações em código-fonte":id==="italiano"?"Representações fonéticas":id==="olfato"?"Representações da ciência olfativa":"Representações";
   $("python-token-legend").hidden=id!=="python";
   $("italian-phonetic-legend").hidden=id!=="italiano";
+  $("olfactory-legend").hidden=id!=="olfato";
   $("archive-view").checked=false;$("selected-only").checked=false;
   for(const field of ["importance-filter","interest-filter","confidence-filter","study-importance","study-confidence","study-interest","matrix-category","matrix-interest"])$(field).value="";
   $("archive-view-label").hidden=id!=="python";
   loadWorkspaceConcepts();
-  $("italian-study-status").hidden=id!=="italiano"||CAN_WRITE;
+  $("italian-study-status").hidden=id==="python"||CAN_WRITE;
   refreshWorkspaceCloud();if(CAN_WRITE)clearEditor();selectMode("dictionary");renderWorkspaceMenu();
 }
 function bindWorkspaces(){
@@ -420,6 +423,7 @@ function renderDictionary(focusLetter=false){
     if(CAN_WRITE&&ownerMode&&!activeIds.has(c.id))actions.append(button("Reativar",()=>reactivate(c)));
     if(CAN_WRITE&&ownerMode)actions.append(button("Editar",()=>openEditor(c)));
     if(workspaceId==="italiano"&&phoneticMetadata.has(c.id))actions.append(button("Ver fonética",()=>openRepresentation(c.id)));
+    else if(workspaceId==="olfato"&&olfactoryMetadata.has(c.id))actions.append(button("Ver representação",()=>openRepresentation(c.id)));
     else if(workspaceId==="python"&&window.LexiconRepresentations?.get(c.id)&&activeIds.has(c.id))actions.append(button("Ver código",()=>openRepresentation(c.id)));
     head.append(title,actions);
     article.append(head,el("p",readableDefinition(c.definition)||"Definição pendente",c.definition?"":"pending"));
@@ -492,7 +496,30 @@ function renderItalianRepresentations(){
   if(meta.contrast)root.append(el("p",meta.contrast,"muted"));
   const link=el("a","Consultar pronúncia no DOP (RAI)");link.href="https://www.dizionario.rai.it/";link.target="_blank";link.rel="noopener noreferrer";root.append(link);
 }
+function renderOlfactoryRepresentations(){
+  const root=$("representation-result"),field=$("representation-concept");
+  const q=norm($("representation-search").value.trim());
+  const list=concepts.filter(c=>!q||norm(c.term+" "+c.definition+" "+c.category).includes(q));
+  const selected=field.value||representationFocus;
+  field.replaceChildren(...list.map(c=>new Option(c.term,c.id)));
+  const id=list.some(c=>c.id===selected)?selected:list[0]?.id||"";
+  field.value=id;field.disabled=!id;representationFocus=id;
+  $("representation-count").textContent=list.length+" conceitos nesta seleção";
+  root.replaceChildren();
+  const c=conceptById.get(id),meta=olfactoryMetadata.get(id);
+  if(!c){root.append(el("p","Nenhum conceito encontrado.","muted"));return;}
+  const head=el("div",undefined,"representation-heading");head.append(el("h3",c.term),button("Abrir verbete",()=>showConcept(id)));root.append(head);
+  root.append(el("p",c.definition));
+  if(!meta){root.append(el("p","Representação ainda não cadastrada.","muted"));return;}
+  const model=el("article",undefined,"representation-example");
+  model.append(el("h4",meta.type),el("pre",meta.model,"olfactory-model"),el("p",c.deepDefinition));
+  root.append(model);
+  const links=c.related.map(x=>conceptById.get(x)).filter(Boolean);
+  if(links.length){const line=el("div",undefined,"related");line.append(el("span","Conceitos relacionados:","muted"));for(const related of links)line.append(button(related.term,()=>showConcept(related.id)));root.append(line);}
+  const source=sourceLine(c.referenceSource||c.deepSource);if(source)root.append(source);
+}
 function renderRepresentations(){
+  if(workspaceId==="olfato"){renderOlfactoryRepresentations();return;}
   if(workspaceId==="italiano"){renderItalianRepresentations();return;}
   const data=window.LexiconRepresentations,root=$("representation-result"),field=$("representation-concept");
   if(!data){root.replaceChildren(el("p","Não foi possível carregar representations.js. Confira os arquivos da atualização.","muted"));return;}
@@ -543,7 +570,7 @@ function openComparison(a,b){
 let comparePair=[];
 function comparisonSources(r){
   const p=el("div",undefined,"comparison-sources");
-  p.append(el("span",workspaceId==="italiano"?"Referência lexical · ":"Documentação oficial do Python · ","muted"),sourceLine(r.source));
+  p.append(el("span",workspaceId==="italiano"?"Referência lexical · ":workspaceId==="olfato"?"Referência científica · ":"Documentação oficial do Python · ","muted"),sourceLine(r.source));
   if(r.extraSource)p.append(sourceLine(r.extraSource));
   return p;
 }
@@ -875,7 +902,7 @@ async function importFile(){
 // an actionable message if only script.js was updated on GitHub Pages.
 const REQUIRED_IDS = [
   "dictionary", "flashcards", "matrix", "manage", "search", "category",
-  "workspace-cloud-panel", "workspace-cloud-name", "workspace-cloud-status", "workspace-sync-now", "workspace-snapshot-export", "workspace-draft-export", "workspace-previous-export", "workspace-draft-discard", "workspace-snapshot-reload", "italian-study-status", "archive-view-label", "workspace-picker", "workspace-toggle", "workspace-list", "workspace-current-name", "representation-heading-title", "python-token-legend",
+  "workspace-subtitle", "olfactory-legend", "workspace-cloud-panel", "workspace-cloud-name", "workspace-cloud-status", "workspace-sync-now", "workspace-snapshot-export", "workspace-draft-export", "workspace-previous-export", "workspace-draft-discard", "workspace-snapshot-reload", "italian-study-status", "archive-view-label", "workspace-picker", "workspace-toggle", "workspace-list", "workspace-current-name", "representation-heading-title", "python-token-legend",
   "confidence-filter", "importance-filter", "interest-filter", "selected-only", "selected-count",
   "archive-view", "archive-count", "archive-note", "clear", "count", "results", "alphabet-index",
   "matrix-category", "matrix-interest", "matrix-table", "matrix-detail", "matrix-ranking",
@@ -1022,14 +1049,14 @@ async function setupWorkspacePrivate(w,access){
     try{result=await client.from("lexicon_workspace_data").select("workspace_id,data,schema_version,revision,updated_at").eq("user_id",access.user.id).eq("workspace_id",w.id).abortSignal(controller.signal).maybeSingle();}
     finally{clearTimeout(deadline);}
     if(result.error)throw result.error;
-    if(!result.data)throw Error("Registro não encontrado. Execute setup-italiano.sql no SQL Editor.");
+    if(!result.data)throw Error("Registro não encontrado. Execute "+(w.setup||"setup-italiano.sql")+" no SQL Editor.");
     if(result.data.workspace_id!==w.id)throw Error("Registro fora do escopo.");
     entry.original=JSON.parse(JSON.stringify(result.data));
     entry.sync=window.LexiconWorkspaceSync.create({
       client,ownerId:access.user.id,workspaceId:w.id,storage:window.localStorage,row:result.data,
       validate:v=>validateScopedState(w.id,v),
       status:m=>{entry.message=m;if(workspaceId===w.id)refreshWorkspaceCloud();},
-      blocked:()=>{if(workspaceId===w.id){CAN_WRITE=false;$("italian-study-status").hidden=w.id!=="italiano";const b=document.querySelector('[data-mode="manage"]');if(b)b.hidden=true;if(mode==="manage")selectMode("dictionary");refreshWorkspaceCloud();}},
+      blocked:()=>{if(workspaceId===w.id){CAN_WRITE=false;$("italian-study-status").hidden=false;const b=document.querySelector('[data-mode="manage"]');if(b)b.hidden=true;if(mode==="manage")selectMode("dictionary");refreshWorkspaceCloud();}},
       onSaved:r=>{entry.original=r;if(workspaceId===w.id)refreshWorkspaceCloud();}
     });
     entry.state=validateScopedState(w.id,entry.sync.initial());
@@ -1136,6 +1163,10 @@ async function init() {
       const response=await fetch("./"+w.catalog,{cache:"no-cache"});if(!response.ok)throw Error("HTTP "+response.status);
       const raw=await response.json(),entries=validate(raw);
       catalogs.set(w.id,entries);
+      if(w.id==="olfato")for(let i=0;i<entries.length;i++){
+        const item=raw[i];if(typeof item.representation!=="string"||!item.representation.trim()||typeof item.representationType!=="string")throw Error("Representação olfativa ausente.");
+        olfactoryMetadata.set(entries[i].id,{model:item.representation,type:item.representationType});
+      }
       if(w.id==="italiano")for(let i=0;i<entries.length;i++){
         const item=raw[i];if(typeof item.phonetics!=="string"||!item.phonetics.trim())throw Error("Representação fonética ausente.");
         phoneticMetadata.set(entries[i].id,{ipa:item.phonetics,contrast:item.contrast||""});
@@ -1160,7 +1191,8 @@ async function init() {
     }
   });
   renderWorkspaceMenu();
-  const initialWorkspace=registry.active("python")?"python":registry.list().find(w=>!w.archived)?.id;
+  const preferred=workspaceConfig.find(w=>w.default&&registry.active(w.id)&&(w.id==="python"||catalogs.has(w.id)));
+  const initialWorkspace=preferred?.id||(registry.active("python")?"python":registry.list().find(w=>!w.archived)?.id);
   if(initialWorkspace)openWorkspace(initialWorkspace);
   else note("Nenhum workspace disponível.");
   $("workspace").hidden=false;
