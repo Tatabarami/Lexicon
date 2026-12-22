@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon — Learning Pythonics</title>
-<link rel="stylesheet" href="style.css?v=8.1">
+<link rel="stylesheet" href="style.css?v=8.2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="auth.js?v=8.1.1" defer></script>
 <script src="sync.js?v=8.1" defer></script>
-<script src="script.js?v=8.1" defer></script>
+<script src="script.js?v=8.2" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -44,6 +44,7 @@
 <div data-owner-only class="filter"><label for="interest-filter">Interesse pessoal</label><select id="interest-filter"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1 · Muito baixo</option><option value="2">2 · Baixo</option><option value="3">3 · Moderado</option><option value="4">4 · Alto</option><option value="5">5 · Muito alto</option></select></div>
 <label class="sr-only" for="search">Buscar conceitos</label>
 <input type="search" id="search" placeholder="Buscar um conceito…" autocomplete="off">
+<div id="alphabet-index" class="alphabet-index" role="group" aria-label="Índice alfabético"></div>
 <div class="between"><p id="count" class="muted" aria-live="polite"></p><button id="clear" class="textbutton" hidden>Limpar busca</button></div>
 <div class="selection-bar" data-owner-only>
 <div><strong id="selected-count" aria-live="polite">0 conceitos ativos nos flashcards</strong>
@@ -64,7 +65,6 @@
 <div class="between"><label data-owner-only for="study-mode" class="sr-only">Modo de estudo</label><select data-owner-only id="study-mode"><option value="due">Revisão programada</option><option value="all" selected>Todos os classificados</option></select><button id="shuffle" class="secondary">Embaralhar</button></div>
 <p class="muted" id="progress" aria-live="polite"></p>
 <button type="button" class="flashcard" id="card"><span id="face" class="eyebrow"></span><span id="card-text"></span><span id="card-example" class="muted"></span><span id="hint" class="hint"></span></button>
-<button id="card-expand" type="button" class="card-expand" aria-expanded="false" aria-controls="card-layers">▸ Mostrar definição e explicações</button>
 <div id="card-layers" hidden></div>
 <div data-owner-only id="card-importance" hidden></div>
 <div data-owner-only id="card-interest" hidden></div>

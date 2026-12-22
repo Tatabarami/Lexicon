@@ -1,6 +1,6 @@
 # Lexicon — Learning Pythonics: A Relational Approach
 
-Versão 8.1.1 — leitura pública sem cadastro, acesso administrativo por código
+Versão 8.2 — leitura pública sem cadastro, acesso administrativo por código
 temporário (OTP), sem senha. Preserva o tema, o acervo e o armazenamento da 8.0.
 
 ## Atualização
@@ -55,6 +55,19 @@ Os arquivos estáticos do GitHub Pages são públicos por natureza. Os dados
 privados do Supabase permanecem protegidos pelas regras RLS. A cópia local do
 proprietário permanece no navegador após logout; pessoas com acesso físico ao
 mesmo perfil podem inspecioná-la. Use um perfil próprio.
+
+## Índice alfabético e leitura
+
+A página inicial mostra apenas o índice de iniciais dos conceitos disponíveis.
+Selecione uma letra para abrir seu grupo; clique novamente para recolher.
+A busca continua global quando digitada e pode ser refinada por letra.
+Filtros e acervo atualizam as iniciais disponíveis; links de conceitos
+relacionados abrem o grupo correto e direcionam ao verbete.
+A lista textual redundante "Relações:" foi omitida apenas na apresentação
+das definições. Os textos armazenados e relações clicáveis permanecem intactos.
+Nos flashcards, clique no cartão para revelar a definição sucinta; abaixo
+aparece diretamente "Aprofundar explicação", com a referência pormenorizada
+recolhida no interior. A caixa externa foi removida.
 
 ## Dicionário e acervo
 

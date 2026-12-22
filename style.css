@@ -200,3 +200,21 @@ body:not([data-role="owner"]) [data-owner-only] { display:none !important; }
 #card-layers details[open]>summary::before { content:"▾ "; }
 #signup-list { padding-left:1.2rem; }
 #signup-list li { border-bottom:1px solid var(--line); padding:.6rem 0; overflow-wrap:anywhere; }
+
+
+/* 8.2 — alphabetical navigation and uncluttered reading */
+.alphabet-index { display:flex; flex-wrap:wrap; gap:.4rem; margin:1rem 0 .3rem; }
+.alphabet-letter { display:grid; place-items:center; min-width:2.25rem; min-height:2.3rem; padding:.35rem .5rem; border:1px solid var(--line); border-radius:.45rem; background:var(--surface); color:var(--accent); font-weight:600; }
+.alphabet-letter[aria-pressed="true"] { color:var(--on-accent); background:var(--accent); border-color:var(--accent); }
+.alphabet-letter:hover:not([aria-pressed="true"]) { border-color:var(--accent); }
+.definition-layer { border-left:0; padding:.15rem 0; margin:.55rem 0; }
+.definition-layer summary, #card-layers details>summary { list-style:none; display:block; font-size:.9rem; color:var(--accent); padding:.45rem 0; }
+.definition-layer summary::-webkit-details-marker { display:none; }
+.definition-layer summary::before { display:inline-block; content:"▸"; margin-right:.55rem; }
+.definition-layer[open]>summary::before { content:"▾"; }
+.definition-layer .definition-layer { margin-left:.9rem; padding-left:.8rem; border-left:1px solid var(--line); }
+.definition-layer p { line-height:1.7; font-size:.88rem; }
+.definition-layer .reference-copy { font-size:.8rem; }
+#card-layers { border:0; border-radius:0; padding:0; margin:.55rem 0 1rem; }
+.related { gap:.4rem; }
+.related .muted { flex-basis:100%; font-size:.78rem; }

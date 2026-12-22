@@ -1,4 +1,4 @@
-/* Lexicon — versão 8.1
+/* Lexicon — versão 8.2
  * Compatível com o armazenamento das versões 5 e 6.
  * Mantém a chave de armazenamento das versões anteriores.
  */
@@ -29,6 +29,7 @@ let queue = [];
 let position = 0;
 let revealed = false;
 let mode = "dictionary";
+let activeLetter = "";
 let matrixCell = [4, 1];
 let local = {
   overrides: [],
@@ -213,14 +214,18 @@ function sourceLine(url){
   const p=el("small",undefined,"definition-source");
   const a=el("a","Consultar fonte");a.href=url;a.target="_blank";a.rel="noopener noreferrer";p.append(a);return p;
 }
+// Hide the redundant generated relation list without mutating stored definitions.
+function readableDefinition(text){
+  return String(text||"").replace(/^[ \t]*Relações:[^\r\n]*(?:\r?\n|$)/gmi,"").trim();
+}
 function definitionLayers(c,showPending=false){
   if(!showPending&&!c.deepDefinition&&!c.referenceDefinition&&!c.deepSource&&!c.referenceSource)return null;
   const level2=el("details",undefined,"definition-layer");
-  level2.append(el("summary","Aprofundar explicação"),el("p",c.deepDefinition||"Explicação aprofundada ainda não cadastrada."));
+  level2.append(el("summary","Aprofundar explicação"),el("p",readableDefinition(c.deepDefinition)||"Explicação aprofundada ainda não cadastrada."));
   const source2=sourceLine(c.deepSource);if(source2)level2.append(source2);
   if(showPending||c.referenceDefinition||c.referenceSource){
     const level3=el("details",undefined,"definition-layer");
-    level3.append(el("summary","Desdobrar referência pormenorizada"),el("p",c.referenceDefinition||(c.referenceSource?"Consulte a referência original.":"Explicação pormenorizada ainda não cadastrada."),"reference-copy"));
+    level3.append(el("summary","Desdobrar referência pormenorizada"),el("p",readableDefinition(c.referenceDefinition)||(c.referenceSource?"Consulte a referência original.":"Explicação pormenorizada ainda não cadastrada."),"reference-copy"));
     const source3=sourceLine(c.referenceSource);if(source3)level3.append(source3);
     level2.append(level3);
   }
@@ -292,7 +297,10 @@ function selectMode(next) {
   if(next==="flashcards")resetQueue();
   if(next==="matrix")renderMatrix();
 }
+function initialLetter(c){return Array.from(norm(c.term.trim()).toUpperCase())[0]||"#";}
 function showConcept(id) {
+  const target=conceptById.get(id);if(!target)return;
+  activeLetter=initialLetter(target);
   $("archive-view").checked=!activeIds.has(id);updateCategories();$("category").value="";$("search").value="";$("selected-only").checked=false;$("confidence-filter").value="";$("importance-filter").value="";$("interest-filter").value="";
   selectMode("dictionary");
   const entry=document.getElementById("entry-"+id);
@@ -322,11 +330,31 @@ function updateSelectionCount(){
   $("archive-note").hidden=!$("archive-view").checked;
   stats();
 }
-function renderDictionary(){
-  const matches=dictionaryMatches();
+function renderDictionary(focusLetter=false){
+  const available=dictionaryMatches();
+  const groups=new Map();
+  for(const c of available){const letter=initialLetter(c);groups.set(letter,(groups.get(letter)||0)+1);}
+  if(activeLetter&&!groups.has(activeLetter))activeLetter="";
+  const searching=!!$("search").value.trim();
+  const matches=activeLetter?available.filter(c=>initialLetter(c)===activeLetter):searching?available:[];
   updateSelectionCount();
-  $("clear").hidden=!$("search").value.trim();
-  $("count").textContent=matches.length===1?"1 conceito":matches.length+" conceitos";
+  $("clear").hidden=!searching;
+  const alphabet=$("alphabet-index");
+  let selectedButton=null;
+  const letters=[...groups.keys()].sort(collator.compare).map(letter=>{
+    const b=button(letter,()=>{
+      activeLetter=activeLetter===letter?"":letter;
+      renderDictionary(letter);
+    },"alphabet-letter");
+    b.setAttribute("aria-pressed",String(activeLetter===letter));
+    b.setAttribute("aria-label",letter+" — "+groups.get(letter)+" conceitos");
+    b.setAttribute("title",groups.get(letter)+" conceitos");
+    if(letter===focusLetter)selectedButton=b;
+    return b;
+  });
+  alphabet.replaceChildren(...letters);
+  if(selectedButton)selectedButton.focus({preventScroll:true});
+  $("count").textContent=activeLetter?activeLetter+" · "+matches.length+(matches.length===1?" conceito":" conceitos"):searching?matches.length+(matches.length===1?" conceito encontrado":" conceitos encontrados"):available.length+(available.length===1?" conceito disponível":" conceitos disponíveis");
   const result = document.createDocumentFragment();
   for(const c of matches){
     const article=el("article",undefined,"entry");article.id="entry-"+c.id;article.tabIndex=-1;
@@ -336,7 +364,7 @@ function renderDictionary(){
     if(ownerMode&&!activeIds.has(c.id))actions.append(button("Reativar",()=>reactivate(c)));
     if(ownerMode)actions.append(button("Editar",()=>openEditor(c)));
     head.append(title,actions);
-    article.append(head,el("p",c.definition||"Definição pendente",c.definition?"":"pending"));
+    article.append(head,el("p",readableDefinition(c.definition)||"Definição pendente",c.definition?"":"pending"));
     const layers=definitionLayers(c);if(layers)article.append(layers);
     if(c.example)article.append(el("p",c.example,"example"));
     article.append(el("span",c.category,"category"));
@@ -347,13 +375,13 @@ function renderDictionary(){
     }
     const related=c.related.map(id=>conceptById.get(id)).filter(Boolean);
     if(related.length){
-      const row=el("div",undefined,"related");row.append(el("span","Relacionados:","muted"));
+      const row=el("div",undefined,"related");row.append(el("span","Conceitos relacionados:","muted"));
       for(const item of related)row.append(button(item.term,()=>showConcept(item.id)));
       article.append(row);
     }
     result.appendChild(article);
   }
-  if(!matches.length)result.appendChild(el("p","Nenhum conceito encontrado.","muted"));
+  if(!matches.length)result.appendChild(el("p",available.length&&!searching&&!activeLetter?"Selecione uma letra ou busque um conceito.":"Nenhum conceito encontrado.","muted"));
   $("results").replaceChildren(result);
 }
 function currentProgress(id){return owns(local.progress,id)?local.progress[id]:null;}
@@ -443,9 +471,8 @@ function renderCard(){
   stats();
   const c=queue[position];
   $("card").hidden=!c;$("empty").hidden=!!c;$("restart").hidden=!!c;
-  $("card-expand").hidden=!c;
-  $("card-expand").setAttribute("aria-expanded",String(!!c&&revealed));
-  $("card-expand").textContent=revealed?"▾ Recolher definição e explicações":"▸ Mostrar definição e explicações";
+  $("card").setAttribute("aria-expanded",String(!!c&&revealed));
+  $("card").setAttribute("aria-controls","card-layers");
   $("card-layers").hidden=!c||!revealed;$("card-layers").replaceChildren();
   if(c&&revealed){const layers=definitionLayers(c,true);if(layers)$("card-layers").append(layers);if(ownerMode&&(!c.definition||!c.deepDefinition||!c.referenceDefinition))$("card-layers").append(button("Editar explicações",()=>openEditor(c)));const items=c.related.map(id=>conceptById.get(id)).filter(Boolean);if(items.length){const row=el("div",undefined,"related");row.append(el("span","Conceitos relacionados:","muted"));for(const item of items)row.append(button(item.term,()=>showConcept(item.id)));$("card-layers").append(row);}}
   $("card-importance").hidden=!c||!ownerMode;$("card-importance").replaceChildren();if(c&&ownerMode)$("card-importance").append(importanceControl(c,()=>cardRatingChanged(c)));
@@ -458,7 +485,7 @@ function renderCard(){
   $("progress").textContent=c?`${position+1} de ${queue.length}`:"0 cartões";
   if(!c){$("empty").textContent=!studyConcepts().length?"Nenhum conceito ativo corresponde a estes filtros. Classifique a importância no Dicionário ou altere os filtros.":$("study-mode").value==="due"?"Sem cartões pendentes nesta seleção. Você pode estudar todos os conceitos ou voltar mais tarde.":"Sem conceitos nesta categoria.";return;}
   $("face").textContent=revealed?"DEFINIÇÃO":"CONCEITO";
-  $("card-text").textContent=revealed?(c.definition||"Definição pendente. Adicione uma definição pela opção Editar no Dicionário."):c.term;
+  $("card-text").textContent=revealed?(readableDefinition(c.definition)||"Definição pendente. Adicione uma definição pela opção Editar no Dicionário."):c.term;
   $("card-example").textContent=revealed?c.example:"";
   $("hint").textContent=revealed?"Toque para voltar ao conceito":"Toque para revelar a definição";
   const format=n=>n+" "+(n===1?"dia":"dias");
@@ -535,11 +562,11 @@ async function importFile(){
 const REQUIRED_IDS = [
   "dictionary", "flashcards", "matrix", "manage", "search", "category",
   "confidence-filter", "importance-filter", "interest-filter", "selected-only", "selected-count",
-  "archive-view", "archive-count", "archive-note", "clear", "count", "results",
+  "archive-view", "archive-count", "archive-note", "clear", "count", "results", "alphabet-index",
   "matrix-category", "matrix-interest", "matrix-table", "matrix-detail", "matrix-ranking",
   "study-category", "study-importance", "study-confidence", "study-interest", "study-order",
   "study-mode", "due-count", "studied-count", "total-count", "card", "empty",
-  "restart", "card-expand", "card-layers", "card-importance", "card-interest", "card-confidence", "grades",
+  "restart", "card-layers", "card-importance", "card-interest", "card-confidence", "grades",
   "prev", "next", "shuffle", "progress", "face", "card-text", "card-example",
   "hint", "hard-delay", "good-delay", "relation-options", "editor", "edit-id",
   "save", "term", "definition", "deep-definition", "reference-definition",
@@ -570,12 +597,14 @@ function bindEvents() {
     on(id, "change", () => resetQueue());
   }
   on("archive-view","change",()=>{
+    activeLetter="";
     $("category").value="";
     updateCategories();
     renderDictionary();
   });
   let pendingSearch;
   on("search", "input", () => {
+    activeLetter="";
     clearTimeout(pendingSearch);
     pendingSearch = setTimeout(() => {
       try { renderDictionary(); } catch (error) { reportError(error); }
@@ -584,12 +613,12 @@ function bindEvents() {
   on("clear", "click", () => {
     clearTimeout(pendingSearch);
     $("search").value = "";
+    activeLetter="";
     renderDictionary();
     $("search").focus();
   });
   on("shuffle", "click", () => resetQueue(true));
   on("restart", "click", () => resetQueue());
-  on("card-expand","click",()=>{revealed=!revealed;renderCard();});
   on("card", "click", () => {
     revealed = !revealed;
     renderCard();
