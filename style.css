@@ -529,16 +529,22 @@ body:not([data-role="owner"]) .study-toolbar #shuffle { justify-self:start; }
     white-space:nowrap;
   }
 }
-/* 11.0-alpha.1 — taxonomy preview */
-.domain-panel {margin-bottom:1.3rem;padding-bottom:1rem;border-bottom:1px solid var(--line)}
-.domain-panel label {display:block;color:var(--muted);font-size:.82rem;margin-bottom:.25rem}
-.domain-panel select,.domain-panel input {width:100%;max-width:100%;padding:.6rem .65rem;min-width:0}
 
-/* Shared application; separate workspace contexts. */
-.workspace-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:1rem 0 1.5rem}
-.workspace-tile {background:var(--surface);border:1px solid var(--line);border-radius:.55rem;text-align:left;color:var(--text);min-height:6rem;padding:1rem;display:flex;flex-direction:column;justify-content:center;gap:.35rem;overflow-wrap:anywhere}
-.workspace-tile:hover {border-color:var(--accent);background:var(--hover)}
-.workspace-tile strong {font-size:1.08rem}
-.workspace-context {margin-bottom:1rem}
-.workspace-context h2 {font-size:1.6rem;margin:.3rem 0}
-@media(max-width:560px){.workspace-grid{grid-template-columns:1fr}.workspace-tile{min-height:4.5rem}}
+/* Compact workspace selector; the dictionary remains the initial view. */
+.workspace-picker {position:relative;width:max-content;max-width:100%;margin:0 0 1.1rem;padding:0;border:0;z-index:10}
+.workspace-picker>summary {display:flex;align-items:center;gap:.55rem;cursor:pointer;list-style:none;min-height:36px;max-width:100%;border:1px solid var(--line);border-radius:.4rem;padding:.3rem .65rem;color:var(--accent);background:var(--surface);font-size:.8rem;line-height:1.4}
+.workspace-picker>summary::-webkit-details-marker {display:none}
+.workspace-picker>summary::marker {content:""}
+.workspace-picker>summary:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+.workspace-picker>summary:hover,.workspace-picker[open]>summary {border-color:var(--accent)}
+.workspace-menu-icon {display:grid;gap:3px;flex:none;width:13px}
+.workspace-menu-icon>span {height:1px;background:currentColor}
+#workspace-current-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace-chevron {font-size:1rem;line-height:1;flex:none;transition:transform .15s}
+.workspace-picker[open] .workspace-chevron {transform:rotate(180deg)}
+.workspace-options {position:absolute;top:calc(100% + .35rem);left:0;min-width:11rem;width:max-content;max-width:min(22rem,calc(100vw - 3rem));max-height:min(60vh,22rem);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:.45rem;padding:.3rem;box-shadow:0 6px 22px #613b3114}
+.workspace-option {display:block;width:100%;border:0;border-radius:.25rem;text-align:left;background:transparent;color:var(--text);padding:.55rem .7rem;font-size:.85rem;overflow-wrap:anywhere;line-height:1.45}
+.workspace-option:hover,.workspace-option[aria-pressed="true"] {background:var(--hover);color:var(--accent)}
+.workspace-option[aria-pressed="true"] {font-weight:700}
+.workspace-options p {padding:.3rem .6rem;margin:0;font-size:.8rem}
+@media(max-width:560px){.workspace-picker {margin-bottom:.8rem}.workspace-picker>summary {min-height:44px}}

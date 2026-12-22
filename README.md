@@ -1,4 +1,4 @@
-# Lexicon 11.0-alpha.1.2 — workspaces configurados
+# Lexicon 11.0-alpha.1.3 — workspaces configurados
 
 Esta atualização é da versão isolada que já está instalada na pasta lexicon-workspaces-11 do GitHub. Substitua apenas os arquivos dessa pasta; não substitua os arquivos na raiz do repositório e não execute SQL.
 
@@ -18,8 +18,8 @@ Apenas Python possui acervo nesta etapa. A inclusão dos catálogos e representa
 
 ## Teste
 
-1. Abra a página inicial, entre em Python e confira os 200 conceitos, flashcards, comparações, representações e grafo.
-2. Teste um segundo ambiente vazio por configuração. Ele não deve apresentar conceitos de Python.
+1. Abra a página inicial, que abre diretamente no dicionário de Python, e confira os 200 conceitos, flashcards, comparações, representações e grafo.
+2. Teste um segundo ambiente vazio por configuração e alterne usando o menu discreto no canto superior esquerdo. Ele não deve apresentar conceitos de Python.
 3. Confirme que a versão estável na raiz do GitHub continua permitindo sua autenticação administrativa.
 
 Para teste local, descompacte a pasta em Downloads e execute:
@@ -28,6 +28,8 @@ Para teste local, descompacte a pasta em Downloads e execute:
     python3 -m http.server 8765 --bind 127.0.0.1
 
 Abra http://127.0.0.1:8765. Encerre com Control+C.
+
+O seletor fecha ao escolher um workspace, clicar fora ou pressionar Escape. O filtro de domínio redundante foi retirado, preservando a lista de categorias e o escopo isolado de cada workspace.
 
 ## Segurança e integração
 

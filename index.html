@@ -5,19 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'self'">
-<link rel="stylesheet" href="style.css?v=11-alpha1.2">
+<link rel="stylesheet" href="style.css?v=11-alpha1.3">
 <script src="graph.js?v=10.0" defer></script>
 <script src="learning.js?v=10.0" defer></script>
 <script src="comparisons.js?v=10.1" defer></script>
 <script src="representations.js?v=10.2" defer></script>
 <script src="taxonomy-seed.js" defer></script>
 <script src="taxonomy.js" defer></script>
-<script src="workspaces.js?v=11-alpha1.2" defer></script>
-<script src="script.js?v=11-alpha1.2" defer></script>
+<script src="workspaces.js?v=11-alpha1.3" defer></script>
+<script src="script.js?v=11-alpha1.3" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
-<header><h1>Lexicon<span>.</span></h1><p>Personal Knowledge System</p></header>
+<header>
+<details id="workspace-picker" class="workspace-picker">
+  <summary id="workspace-toggle"><span class="workspace-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span><span class="sr-only">Workspace atual: </span><span id="workspace-current-name">Workspaces</span><span class="workspace-chevron" aria-hidden="true">⌄</span></summary>
+  <div id="workspace-list" class="workspace-options" role="group" aria-label="Selecionar workspace"></div>
+</details>
+<h1>Lexicon<span>.</span></h1><p>Relational Knowledge System - A Tailored Approach</p>
+</header>
 <div class="account-bar" data-owner-only><div><strong id="account-role"></strong> · <span id="account-email"></span></div><button type="button" class="textbutton" id="account-logout">Sair</button></div>
 <details class="cloud-panel" id="cloud-panel" data-owner-only>
 <summary>Minha conta e sincronização</summary>
@@ -35,19 +41,6 @@
 <button id="cloud-recovery" type="button" class="textbutton">Exportar cópias de recuperação</button>
 <p class="muted cloud-note">Seus dados locais permanecem neste navegador mesmo após sair. Não use um navegador compartilhado.</p>
 </details>
-<section id="workspace-home">
-<div class="between"><h2>Workspaces</h2></div>
-<div id="workspace-list" class="workspace-grid"></div>
-</section>
-<section class="workspace-context" id="workspace-context" hidden>
-<button type="button" class="textbutton" id="workspace-back">← Todos os workspaces</button>
-<h2 id="workspace-current-name"></h2>
-</section>
-<section class="domain-panel" id="domain-panel" hidden>
-<label for="domain-scope">Domínio de estudo</label>
-<select id="domain-scope"></select>
-<p id="domain-count" class="muted" aria-live="polite"></p>
-</section>
 <nav aria-label="Modo" id="navigation" hidden>
 <button type="button" data-mode="dictionary" aria-pressed="true">Dicionário</button>
 <button type="button" data-mode="flashcards" aria-pressed="false">Flashcards</button>
