@@ -1,0 +1,38 @@
+[
+  {
+    "term": "Encoding",
+    "definition": "Regra para representar caracteres em bytes.",
+    "example": "Em UTF-8, é ocupa dois bytes.",
+    "category": "Python"
+  },
+  {
+    "term": "Parser (analisador sintático)",
+    "definition": "Componente que usa a gramática da linguagem para identificar a estrutura de uma sequência de tokens e detectar erros de sintaxe.",
+    "example": "Em total = 2 + 3, reconhece que 2 + 3 é a expressão à direita da atribuição.",
+    "category": "Python"
+  },
+  {
+    "term": "Source characters",
+    "definition": "Caracteres do código-fonte obtidos após a decodificação.",
+    "example": "Em café, o último caractere é é.",
+    "category": "Python"
+  },
+  {
+    "term": "Token",
+    "definition": "Unidade léxica identificada pelo tokenizer.",
+    "example": "Em café = 10, os caracteres 1 e 0 formam um único token numérico, 10.",
+    "category": "Python"
+  },
+  {
+    "term": "Tokenizer",
+    "definition": "Componente que agrupa os caracteres do código em tokens.",
+    "example": "Reconhece café como um único nome.",
+    "category": "Python"
+  },
+  {
+    "term": "UTF-8",
+    "definition": "Codificação padrão dos arquivos de código-fonte Python 3.",
+    "example": "Sem declaração de outra codificação, Python lê café em UTF-8.",
+    "category": "Python"
+  }
+]

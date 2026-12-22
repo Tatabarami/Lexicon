@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dicionário pessoal de conceitos e flashcards.">
+  <title>Lexicon — dicionário pessoal</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Lexicon<span>.</span></h1>
+      <p>Dicionário pessoal de conceitos</p>
+    </header>
+    <nav aria-label="Modo de estudo">
+      <button id="dict-tab" type="button" aria-pressed="true">Dicionário</button>
+      <button id="flash-tab" type="button" aria-pressed="false">Flashcards</button>
+    </nav>
+    <div class="filter">
+      <label for="category">Categoria</label>
+      <select id="category"><option value="">Todas</option></select>
+    </div>
+    <p id="status" role="status" hidden></p>
+    <section id="dictionary" aria-label="Dicionário">
+      <label for="search" class="sr-only">Buscar conceitos</label>
+      <input id="search" type="search" placeholder="Buscar um conceito…" autocomplete="off">
+      <p class="summary" id="count" aria-live="polite"></p>
+      <div id="results"></div>
+    </section>
+    <section id="flashcards" aria-label="Flashcards" hidden>
+      <div class="flash-heading">
+        <p id="progress" class="summary" aria-live="polite"></p>
+        <button id="shuffle" type="button" class="secondary">Embaralhar</button>
+      </div>
+      <button class="flashcard" id="card" type="button" aria-label="Virar cartão">
+        <span class="face-label" id="face-label">CONCEITO</span>
+        <span id="card-text"></span>
+        <span class="example" id="card-example"></span>
+        <span class="flip-hint" id="hint">Toque para revelar</span>
+      </button>
+      <div class="controls">
+        <button id="previous" type="button" class="secondary">Anterior</button>
+        <button id="next" type="button">Próximo</button>
+      </div>
+      <p class="summary" id="empty-deck" hidden>Nenhum conceito nesta categoria.</p>
+    </section>
+    <footer>
+      <button id="export" class="text-button" type="button">Exportar conceitos (JSON)</button>
+    </footer>
+  </main>
+</body>
+</html>
