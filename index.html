@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://gonyshbafxtjjargilcx.supabase.co; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'self'">
-<link rel="stylesheet" href="style.css?v=11-beta1">
+<link rel="stylesheet" href="style.css?v=11-beta2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="auth.js?v=11-beta1" defer></script>
+<script src="auth.js?v=11-beta2" defer></script>
 <script src="graph.js?v=10.0" defer></script>
 <script src="learning.js?v=10.0" defer></script>
 <script src="comparisons.js?v=10.1" defer></script>
 <script src="representations.js?v=10.2" defer></script>
 <script src="taxonomy-seed.js" defer></script>
 <script src="taxonomy.js" defer></script>
-<script src="workspaces.js?v=11-beta1" defer></script>
-<script src="script.js?v=11-beta1" defer></script>
+<script src="workspaces.js?v=11-beta2" defer></script>
+<script src="sync-python.js?v=11-beta2" defer></script>
+<script src="script.js?v=11-beta2" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -30,9 +31,13 @@
 <details class="cloud-panel" id="cloud-panel" data-auth-only>
 <summary>Minha conta e dados na nuvem</summary>
 <p id="cloud-status" class="muted" role="status" aria-live="polite">Consultando dados…</p>
-<p class="muted">Consulta protegida. Para preservar seu progresso, a edição e a sincronização de alterações ainda não estão disponíveis nesta versão.</p>
-<button id="snapshot-export" type="button" class="secondary" disabled>Exportar cópia original da nuvem</button>
-<button id="snapshot-reload" type="button" class="textbutton">Consultar novamente</button>
+<p class="muted">As alterações de Python são guardadas neste navegador e sincronizadas com sua conta. Aguarde a confirmação de sincronização antes de fechar a página.</p>
+<button id="snapshot-export" type="button" class="secondary" disabled>Exportar cópia da nuvem</button>
+<button id="sync-now" type="button" class="secondary" disabled>Sincronizar agora</button>
+<button id="draft-export" type="button" class="secondary" disabled>Exportar rascunho local</button>
+<button id="previous-export" type="button" class="secondary" disabled>Exportar revisão anterior</button>
+<button id="draft-discard" type="button" class="textbutton" hidden>Descartar rascunho após exportar</button>
+<button id="snapshot-reload" type="button" class="textbutton">Recarregar dados</button>
 </details>
 <nav aria-label="Modo" id="navigation" hidden>
 <button type="button" data-mode="dictionary" aria-pressed="true">Dicionário</button>
@@ -63,11 +68,11 @@
 <label class="check-line"><input type="checkbox" id="selected-only"> Mostrar somente classificados</label>
 <label class="check-line"><input type="checkbox" id="archive-view"> Consultar acervo anterior <span id="archive-count"></span></label></div>
 </div>
-<p data-owner-only id="archive-note" class="muted" hidden>Os conceitos do acervo não aparecem nos flashcards. Este acervo está disponível para consulta.</p>
+<p data-owner-only id="archive-note" class="muted" hidden>Os conceitos do acervo não aparecem nos flashcards. Use Reativar para recuperar um verbete, sem perder suas avaliações.</p>
 <div id="results"></div>
 </section>
 <section id="flashcards" hidden>
-<p data-owner-only class="muted">Os conceitos ativos com qualquer nível de importância entram automaticamente aqui. As classificações salvas são exibidas para conferência. Nos modos Relacional e Diferencial, use pares curados com ao menos um conceito que atende aos filtros.</p>
+<p data-owner-only class="muted">Os conceitos ativos com qualquer nível de importância entram automaticamente aqui. Remova a classificação para retirá-los dos flashcards. Nos modos Relacional e Diferencial, use pares curados com ao menos um conceito que atende aos filtros.</p>
 <div class="filter"><label for="study-category">Categoria</label><select id="study-category"><option value="">Todas</option></select></div>
 <div data-owner-only class="filter"><label for="study-importance">Importância</label><select id="study-importance"><option value="">Todas as classificações</option><option value="5">Prioridade</option><option value="4">Necessário</option><option value="3">Importante</option><option value="2">Útil</option><option value="1">Curioso</option></select></div>
 <div data-owner-only class="filter"><label for="study-interest">Interesse pessoal</label><select id="study-interest"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1 · Muito baixo</option><option value="2">2 · Baixo</option><option value="3">3 · Moderado</option><option value="4">4 · Alto</option><option value="5">5 · Muito alto</option></select></div>

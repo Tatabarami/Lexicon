@@ -1,20 +1,26 @@
-# Lexicon 11.0-beta.1 — autenticação e leitura protegida
+# Lexicon 11.0-beta.2 — edição e sincronização de Python
 
-Instale somente na pasta lexicon-workspaces-11 do GitHub. Não substitua a versão estável da raiz. Não execute SQL.
+Instale apenas na pasta lexicon-workspaces-11 do GitHub. Não substitua a raiz estável nem execute SQL.
 
-## Mudanças
-- O botão superior tem o rótulo fixo Workspace. O ambiente atual fica destacado dentro da lista.
-- A página abre em Python e não apresenta o filtro redundante de domínio.
-- Acesso administrativo por código enviado ao e-mail, usando a mesma conta Supabase e a função lexicon_is_owner existente. A sessão desta versão tem uma chave própria, separada da versão estável.
-- Após autenticação do proprietário, consulta exclusivamente SELECT da linha lexicon_data filtrada pelo UID. O painel Minha conta e dados na nuvem informa a revisão e os totais de avaliações. A cópia original pode ser exportada sem normalização.
-- O dicionário Python mostra as avaliações, anotações, verbetes editados e acervo arquivado; matriz e evolução podem ser consultadas. A edição e a gravação ficam desativadas deliberadamente. Os ambientes sem catálogo não recebem dados privados do Python.
+## Antes da instalação
 
-## Teste
-1. Abra a versão de workspaces em GitHub Pages. Sem login, confira a consulta pública.
-2. No rodapé, abra Acesso administrativo. Solicite um código e informe os 6 a 8 dígitos recebidos. Pode ser necessário autenticar novamente, embora a versão estável esteja conectada.
-3. Abra Minha conta e dados na nuvem. Conferir revisão (comparar com a versão estável; pode ser maior que 31), confiança, importância e interesse.
-4. Exporte a cópia original e guarde-a PRIVADAMENTE. Nunca publique no GitHub esse arquivo, pois contém dados pessoais.
-5. Confirme que os verbetes e suas avaliações coincidem com a versão estável. Se a recuperação falhar, não faça SQL nem altere a versão estável; envie apenas a mensagem apresentada no painel.
-6. Faça logout e confira que as informações privadas não aparecem.
+1. Na versão estável, confirme que as alterações pendentes foram sincronizadas (não mantenha a versão antiga aberta para editar durante o teste).
+2. Guarde privadamente a cópia original da nuvem exportada pela Beta 1, caso ainda não tenha feito.
+3. Atualize todos os arquivos do ZIP, inclusive sync-python.js.
 
-Nenhuma alteração à tabela lexicon_data, às políticas RLS, à chave de aprendizado anterior ou à estrutura SQL. O módulo de sincronização com escrita não foi incluído. A versão estável continua sendo o lugar para editar. O próximo passo, após conferir a cópia, é reintroduzir edição e sincronização com proteção de revisão e escopo por workspace.
+## Validação prática
+
+- Entre pelo acesso administrativo, se necessário.
+- Confira a revisão do registro no painel Minha conta e dados na nuvem.
+- Em um conceito de Python, altere uma avaliação. Aguarde a indicação Sincronizado e observe o avanço da revisão.
+- Recarregue a página e confira a avaliação. Se quiser, restaure o valor original e aguarde nova sincronização.
+- Confira Gerenciar, notas, flashcards, matriz e evolução. Logout deve manter somente a leitura pública.
+- Em caso de erro/conflito, exporte o rascunho e a cópia da nuvem. Não descarte o rascunho antes de conferir o backup. Recarregue; o software nunca sobrescreve automaticamente uma revisão mais recente.
+
+## Contrato da persistência
+
+Apenas o workspace python pode gravar o registro legado do proprietário em lexicon_data. Esta versão preserva o schema_version 3 e os IDs existentes; não cria, exclui ou migra linhas. Cada UPDATE exige o UID, schema e revisão esperados. O JSON original é preservado e apenas diferenças do modelo de edição são aplicadas a ele. A conta é revalidada antes do envio. A sincronização usa a política RLS já implantada.
+
+A chave local de rascunhos é exclusiva desta versão e do proprietário. Dados locais da versão estável não são alterados nem importados automaticamente. Antes de cada envio, é preservada uma cópia da revisão anterior no navegador; também é possível exportar o rascunho e a cópia da nuvem. Os rascunhos contêm informações pessoais: não publique tais arquivos no GitHub e evite navegador compartilhado.
+
+Os demais workspaces continuam vazios e independentes, sem permissão de gravação até receberem seus próprios catálogos e persistência particularizada. Não há nova tabela relacional neste lançamento. Confirme a sincronização real antes de usar esta versão como principal.

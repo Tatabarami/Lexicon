@@ -1,13 +1,11 @@
-/* Lexicon — prévia isolada 11.0-beta.1; workspaces autônomos. */
+/* Lexicon — prévia isolada 11.0-beta.2; workspaces autônomos. */
 (function () {
 "use strict";
 
-// Preview isolation: no production storage even if legacy code is reached.
-const localStorage = Object.freeze({getItem:()=>null,setItem:()=>{throw Error("Modo de prévia sem persistência.");}});
-const KEY = "lexicon-preview-no-storage";
 let workspaceConfig=null,registry=null,workspaceId="";
 let originalSnapshot=null,privateSnapshot=null;
-const CAN_WRITE=false;
+let CAN_WRITE=false;
+let publishedOK=false,archiveOK=false;
 const DAY = 86400000;
 const L = window.LexiconLearning;
 const C = window.LexiconComparisons;
@@ -21,8 +19,6 @@ const collator = new Intl.Collator("pt-BR", {sensitivity: "base"});
 let cloud = null;
 let graph = null;
 let ownerMode=false;
-let lastLocalWrite = null;
-let localReadIssue = false;
 let base = [];
 let archiveBase = [];
 let archived = [];
@@ -64,46 +60,10 @@ function reportError(error) {
   note("Lexicon: " + (error && error.message ? error.message : String(error)));
 }
 
-// Read each part independently so a damaged rating does not discard
-// selections, definitions or review history.
-function readLocal() {
-  let value;
-  try {
-    lastLocalWrite = localStorage.getItem(KEY);
-    value = JSON.parse(lastLocalWrite || "null");
-  } catch (error) {
-    localReadIssue = true;
-    console.warn("[Lexicon] Armazenamento indisponível.", error);
-    note("Não foi possível ler os dados locais. Seus arquivos exportados continuam válidos.");
-    return;
-  }
-  if (!value || typeof value !== "object") return;
-  const validators = {
-    overrides: validate,
-    progress: validateProgress,
-    selected: validateSelection,
-    confidence: validateConfidence,
-    importance: validateConfidence,
-    interest: validateConfidence,
-    learning:L.validate
-  };
-  const rejected = [];
-  Object.keys(validators).forEach(key => {
-    if (!owns(value, key)) return;
-    try {
-      local[key] = validators[key](value[key]);
-    } catch (error) {
-      rejected.push(key);
-      console.warn("[Lexicon] Dados locais inválidos:", key, error);
-    }
-  });
-  if (rejected.length) {
-    localReadIssue = true;
-    note("Alguns dados locais não puderam ser restaurados. Verifique seu backup antes de alterar os conceitos.");
-  }
+function persist(){
+  if(!ownerMode||!CAN_WRITE||workspaceId!=="python"||!cloud)return false;
+  return cloud.changed(privateSnapshot,"python");
 }
-
-function persist(){return false;}
 function validate(array) {
   if(!Array.isArray(array)) throw Error("Esperava uma lista de conceitos.");
   const ids=new Set();
@@ -252,7 +212,9 @@ function mergeConcepts() {
 }
 function loadWorkspaceConcepts(){
   ownerMode=workspaceId==="python"&&privateSnapshot!==null;
+  CAN_WRITE=ownerMode&&!!cloud&&cloud.ready();
   document.body.dataset.privateView=String(ownerMode);
+  const manageButton=document.querySelector('[data-mode="manage"]');if(manageButton)manageButton.hidden=!CAN_WRITE;
   local=ownerMode?privateSnapshot:blankLocal();
   if(ownerMode){loadPrivatePython();return;}
   concepts=registry.listConcepts(workspaceId).sort((a,b)=>collator.compare(a.term,b.term));
@@ -311,7 +273,7 @@ function openWorkspace(id){
   $("study-format").value="definition";$("graph-filter").value="all";$("compare-mode").value="guided";$("compare-kind").value="";
   $("representation-heading-title").textContent=id==="python"?"Representações em código-fonte":"Representações";
   $("python-token-legend").hidden=id!=="python";
-  loadWorkspaceConcepts();selectMode("dictionary");renderWorkspaceMenu();
+  loadWorkspaceConcepts();if(CAN_WRITE)clearEditor();selectMode("dictionary");renderWorkspaceMenu();
 }
 function bindWorkspaces(){
   document.addEventListener("click",event=>{
@@ -829,6 +791,7 @@ async function importFile(){
   const file=$("import-file").files[0];if(!file){note("Selecione um arquivo JSON.");return;}
   try{
     const parsed=JSON.parse(await file.text());
+    if(!ownerMode||!CAN_WRITE||workspaceId!=="python")return;
     const incoming=validate(Array.isArray(parsed)?parsed:parsed.concepts);
     const progress=Array.isArray(parsed)?{}:validateProgress(parsed.progress||{});
     const selected=Array.isArray(parsed)?null:parsed.selected===undefined?null:validateSelection(parsed.selected);
@@ -837,7 +800,8 @@ async function importFile(){
     const interest=Array.isArray(parsed)||parsed.interest===undefined?null:validateConfidence(parsed.interest);
     const learning=Array.isArray(parsed)||parsed.learning===undefined?null:L.validate(parsed.learning);
     const ids=new Set(incoming.map(c=>c.id));
-    if(!confirm(`Importar ${incoming.length} conceitos? Os mesmos IDs serão atualizados neste navegador.`))return;
+    if(!confirm(`Importar ${incoming.length} conceitos para Python? Os mesmos IDs serão atualizados e sincronizados.`))return;
+    if(!ownerMode||!CAN_WRITE||workspaceId!=="python")return;
     local.overrides=local.overrides.filter(c=>!ids.has(c.id)).concat(incoming.map(c=>conceptById.get(c.id)?.reactivated===true?{...c,reactivated:true}:c));
     if(selected!==null)local.selected=selected;
     if(confidence!==null)local.confidence=confidence;
@@ -925,13 +889,14 @@ function bindEvents() {
   document.querySelectorAll("[data-grade]").forEach(b => b.addEventListener("click", () => {
     try { grade(b.dataset.grade); } catch (error) { reportError(error); }
   }));
-  if(!ownerMode||!CAN_WRITE)return;
+  if(!cloud)return;
   on("editor", "submit", saveEditor);
-  on("cancel-edit", "click", clearEditor);
-  on("export-concepts", "click", () => download("concepts.json", concepts));
-  on("export-backup", "click", () => download("lexicon-backup.json",backupCloudState(local)));
+  on("cancel-edit", "click",()=>{if(ownerMode&&CAN_WRITE)clearEditor();});
+  on("export-concepts", "click", () => {if(ownerMode)download("concepts.json", concepts);});
+  on("export-backup", "click", () => {if(ownerMode)download("lexicon-backup.json",backupCloudState(local));});
   on("import", "click", importFile);
   on("reset-overrides", "click", () => {
+    if(!ownerMode||!CAN_WRITE||workspaceId!=="python")return;
     if (!confirm("Descartar as alterações locais dos conceitos e usar a base publicada? O progresso de revisão, a seleção, importância, interesse e confiança serão mantidos.")) return;
     local.overrides = [];
     mergeConcepts();
@@ -982,7 +947,7 @@ async function init() {
   try {
     const response = await fetch("./concepts.json", {cache: "no-cache"});
     if (!response.ok) throw new Error("HTTP " + response.status);
-    base = validate(await response.json());
+    base = validate(await response.json());publishedOK=true;
   } catch (error) {
     console.error("[Lexicon] concepts.json:", error);
     note(location.protocol === "file:"
@@ -992,7 +957,7 @@ async function init() {
   if(access.role==="owner")try {
     const response=await fetch("./archived-concepts.json",{cache:"no-cache"});
     if(!response.ok)throw Error("HTTP "+response.status);
-    archiveBase=validate(await response.json());
+    archiveBase=validate(await response.json());archiveOK=true;
   } catch(error) {
     console.warn("[Lexicon] Acervo anterior indisponível.",error);
     note("Não foi possível carregar o acervo anterior. O dicionário ativo continua disponível; suas avaliações não foram apagadas.");
@@ -1014,10 +979,37 @@ async function init() {
       if(Number(row.schema_version)!==3||!Number.isSafeInteger(Number(row.revision))||Number(row.revision)<0)throw Error("Formato de dados não esperado. Exporte a cópia antes da migração.");
       if(!row.data||!["confidence","importance","interest","learning","overrides","progress","selected"].every(k=>owns(row.data,k)))throw Error("Registro incompleto. Exporte a cópia antes da migração.");
       privateSnapshot=validateCloudState(row.data);
-      $("cloud-status").textContent="Dados recuperados · revisão "+row.revision+" · "+Object.keys(privateSnapshot.confidence).length+" avaliações de confiança · "+Object.keys(privateSnapshot.importance).length+" classificações de importância · "+Object.keys(privateSnapshot.interest).length+" avaliações de interesse.";
+      if(!publishedOK||!archiveOK)throw Error("Catálogo incompleto. A edição foi bloqueada.");
+      if(!window.LexiconPythonSync)throw Error("Módulo de sincronização indisponível.");
+      cloud=window.LexiconPythonSync.create({
+        client:window.LexiconAccess.client,ownerId:access.user.id,storage:window.localStorage,row,
+        validate:validateCloudState,status:m=>{$("cloud-status").textContent=m;},
+        blocked:()=>{
+          CAN_WRITE=false;
+          const b=document.querySelector('[data-mode="manage"]');if(b)b.hidden=true;
+          $("draft-discard").hidden=false;$("sync-now").disabled=true;
+          if(workspaceId==="python"&&mode==="manage")selectMode("dictionary");
+        },
+        onSaved:r=>{originalSnapshot=r;$("previous-export").disabled=false;}
+      });
+      privateSnapshot=cloud.initial();
+      $("sync-now").disabled=!cloud.ready();$("draft-export").disabled=false;
+      $("draft-discard").hidden=cloud.ready();
+      $("previous-export").disabled=!cloud.previous();
+      $("sync-now").addEventListener("click",()=>cloud.flush());
+      $("draft-export").addEventListener("click",()=>download("lexicon-rascunho-python.json",cloud.exportDraft()));
+      $("previous-export").addEventListener("click",()=>{const p=cloud.previous();if(p)download("lexicon-revisao-anterior.json",p);});
+      $("draft-discard").addEventListener("click",()=>{
+        if(confirm("Descartar o rascunho local? Exporte uma cópia antes. A nuvem não será alterada.")){
+          try{download("lexicon-rascunho-antes-de-descartar.json",cloud.exportDraft());cloud.discard();location.reload();}
+          catch(e){note(e.message);}
+        }
+      });
+      window.addEventListener("storage",e=>{if(e.key===cloud.key)cloud.externalChange();});
+      window.addEventListener("online",()=>cloud.schedule());
     }catch(error){
-      privateSnapshot=null;
-      $("cloud-status").textContent="Não foi possível exibir os dados pessoais: "+(error.message||"consulta indisponível");
+      CAN_WRITE=false;
+      $("cloud-status").textContent="Edição indisponível: "+(error.message||"consulta indisponível");
     }
   }
   const configResponse=await fetch("./workspaces.json",{cache:"no-cache"});
@@ -1030,13 +1022,18 @@ async function init() {
     getConcepts:()=>concepts, isOwner:()=>ownerMode,
     getConfidence:confidenceFor, getImportance:importanceFor, getInterest:interestFor,
     openConcept:showConcept, openComparison,
-    getAnnotation:(from,to)=>ownerMode?local.learning.types[from+"|"+to]?.type:undefined
+    getAnnotation:(from,to)=>ownerMode?local.learning.types[from+"|"+to]?.type:undefined,
+    setAnnotation:(from,to,type)=>{
+      if(!ownerMode||!CAN_WRITE||workspaceId!=="python"||!Object.hasOwn(L.TYPES,type)||!conceptById.get(from)?.related.includes(to))return;
+      local.learning.types[from+"|"+to]={type,at:Date.now()};persist();
+    }
   });
   renderWorkspaceMenu();
   const initialWorkspace=registry.active("python")?"python":registry.list().find(w=>!w.archived)?.id;
   if(initialWorkspace)openWorkspace(initialWorkspace);
   else note("Nenhum workspace disponível.");
   $("workspace").hidden=false;
+  if(cloud?.ready()&&registry.active("python"))cloud.schedule();
 
 }
 
