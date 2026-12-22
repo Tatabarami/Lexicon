@@ -1,9 +1,9 @@
-/* Lexicon — prévia isolada 11.1-beta.1; workspaces autônomos. */
+/* Lexicon 11.1-beta.2; workspaces autônomos. */
 (function () {
 "use strict";
 
 let workspaceConfig=null,registry=null,workspaceId="";
-const catalogs=new Map(),phoneticMetadata=new Map();
+const catalogs=new Map(),phoneticMetadata=new Map(),workspacePrivate=new Map();
 let originalSnapshot=null,privateSnapshot=null;
 let CAN_WRITE=false;
 let publishedOK=false,archiveOK=false;
@@ -61,9 +61,11 @@ function reportError(error) {
   note("Lexicon: " + (error && error.message ? error.message : String(error)));
 }
 
+function activeCloud(){return workspaceId==="python"?cloud:workspacePrivate.get(workspaceId)?.sync;}
 function persist(){
-  if(!ownerMode||!CAN_WRITE||workspaceId!=="python"||!cloud)return false;
-  return cloud.changed(privateSnapshot,"python");
+  const sync=activeCloud();
+  if(!ownerMode||!CAN_WRITE||!sync)return false;
+  return sync.changed(local,workspaceId);
 }
 function validate(array) {
   if(!Array.isArray(array)) throw Error("Esperava uma lista de conceitos.");
@@ -212,12 +214,16 @@ function mergeConcepts() {
   if(workspaceId)loadWorkspaceConcepts();
 }
 function loadWorkspaceConcepts(){
-  ownerMode=workspaceId==="python"&&privateSnapshot!==null;
-  CAN_WRITE=ownerMode&&!!cloud&&cloud.ready();
+  const entry=workspacePrivate.get(workspaceId);
+  const snapshot=workspaceId==="python"?privateSnapshot:entry?.state;
+  const sync=activeCloud();
+  ownerMode=!!snapshot;
+  CAN_WRITE=ownerMode&&!!sync&&sync.ready();
   document.body.dataset.privateView=String(ownerMode);
   const manageButton=document.querySelector('[data-mode="manage"]');if(manageButton)manageButton.hidden=!CAN_WRITE;
-  local=ownerMode?privateSnapshot:blankLocal();
-  if(ownerMode){loadPrivatePython();return;}
+  local=ownerMode?snapshot:blankLocal();
+  if(ownerMode&&workspaceId==="python"){loadPrivatePython();return;}
+  if(ownerMode){loadPrivateCatalog();return;}
   concepts=registry.listConcepts(workspaceId).sort((a,b)=>collator.compare(a.term,b.term));
   archived=[];
   conceptById=new Map(concepts.map(c=>[c.id,c]));
@@ -247,6 +253,28 @@ function loadPrivatePython() {
   ]));
   updateCategories();
 }
+function loadPrivateCatalog(){
+  const map=new Map(registry.listConcepts(workspaceId).map(c=>[c.id,c]));
+  for(const c of local.overrides)map.set(c.id,withPublicDefaults(c,map.get(c.id)));
+  concepts=[...map.values()].sort((a,b)=>collator.compare(a.term,b.term));
+  activeIds=new Set(concepts.map(c=>c.id));archived=[];
+  conceptById=new Map(concepts.map(c=>[c.id,c]));
+  searchIndex=new Map(concepts.map(c=>[c.id,norm([c.term,c.definition,c.deepDefinition,c.referenceDefinition,c.example,c.category,...c.related.map(id=>conceptById.get(id)?.term||"")].join(" "))]));
+  updateCategories();
+}
+function refreshWorkspaceCloud(){
+  const entry=workspacePrivate.get(workspaceId);
+  $("cloud-panel").hidden=workspaceId!=="python";
+  $("workspace-cloud-panel").hidden=workspaceId==="python"||!entry;
+  if(!entry)return;
+  $("workspace-cloud-name").textContent=registry.name(workspaceId);
+  $("workspace-cloud-status").textContent=entry.message||"Dados indisponíveis.";
+  $("workspace-sync-now").disabled=!entry.sync?.ready();
+  $("workspace-snapshot-export").disabled=!entry.original;
+  $("workspace-draft-export").disabled=!entry.sync;
+  $("workspace-previous-export").disabled=!entry.sync?.previous();
+  $("workspace-draft-discard").hidden=!entry.sync||entry.sync.ready();
+}
 function renderWorkspaceMenu(){
   const root=$("workspace-list");
   root.replaceChildren();
@@ -275,8 +303,12 @@ function openWorkspace(id){
   $("representation-heading-title").textContent=id==="python"?"Representações em código-fonte":id==="italiano"?"Representações fonéticas":"Representações";
   $("python-token-legend").hidden=id!=="python";
   $("italian-phonetic-legend").hidden=id!=="italiano";
-  $("italian-study-status").hidden=id!=="italiano";
-  loadWorkspaceConcepts();if(CAN_WRITE)clearEditor();selectMode("dictionary");renderWorkspaceMenu();
+  $("archive-view").checked=false;$("selected-only").checked=false;
+  for(const field of ["importance-filter","interest-filter","confidence-filter","study-importance","study-confidence","study-interest","matrix-category","matrix-interest"])$(field).value="";
+  $("archive-view-label").hidden=id!=="python";
+  loadWorkspaceConcepts();
+  $("italian-study-status").hidden=id!=="italiano"||CAN_WRITE;
+  refreshWorkspaceCloud();if(CAN_WRITE)clearEditor();selectMode("dictionary");renderWorkspaceMenu();
 }
 function bindWorkspaces(){
   document.addEventListener("click",event=>{
@@ -501,7 +533,7 @@ function renderRepresentations(){
 function curatedPairs(){return C.all.filter(r=>registry.owns(workspaceId,r.a)&&registry.owns(workspaceId,r.b)&&activeIds.has(r.a)&&activeIds.has(r.b));}
 function openComparison(a,b){
   if(!switchToAllIfOutside([a,b])||a===b)return;
-  registry.assertPair(workspaceId,a,b);
+  if(!ownerMode)registry.assertPair(workspaceId,a,b);
   comparePair=[a,b];
   $("compare-a").value="";$("compare-b").value="";
   $("compare-mode").value=C.find(a,b)?"guided":"free";
@@ -784,20 +816,21 @@ function relationOptions(related=[],exclude=""){
   list.replaceChildren(fragment);
 }
 function clearEditor(){
-  $("editor").reset();$("edit-id").value="";$("save").textContent="Adicionar conceito";relationOptions();
+  $("editor").reset();if(workspaceId!=="python")$("edit-category").value="Geral";$("edit-id").value="";$("save").textContent="Adicionar conceito";relationOptions();
 }
 function openEditor(c){
   if(!ownerMode||!CAN_WRITE)return;
   selectMode("manage");$("edit-id").value=c.id;$("term").value=c.term;$("definition").value=c.definition;$("deep-definition").value=c.deepDefinition;$("reference-definition").value=c.referenceDefinition;$("deep-source").value=c.deepSource;$("reference-source").value=c.referenceSource;$("example").value=c.example;$("edit-category").value=c.category;
   relationOptions(c.related,c.id);$("save").textContent="Salvar alterações";$("term").focus();
 }
-function nextId(term){const root=slug(term);let id=root,i=2;while(conceptById.has(id))id=root+"-"+i++;return id;}
+function nextId(term){const root=(workspaceId==="python"?"":(workspaceConfig.find(w=>w.id===workspaceId)?.idPrefix||workspaceId+"-"))+slug(term);let id=root,i=2;while(conceptById.has(id))id=root+"-"+i++;return id;}
 function saveEditor(event){
   event.preventDefault();
   if(!ownerMode||!CAN_WRITE)return;
   const term=$("term").value.trim(),definition=$("definition").value.trim(),category=$("edit-category").value.trim();
   if(!term||!category){note("Preencha termo e categoria.");return;}
   const id=$("edit-id").value||nextId(term);
+  if(workspaceId!=="python"&&!scopedId(workspaceId,id,false)){note("ID fora do workspace atual.");return;}
   const related=[...$("relation-options").querySelectorAll("input:checked")].map(x=>x.value);
   const [c]=validate([{id,term,definition,deepDefinition:$("deep-definition").value,referenceDefinition:$("reference-definition").value,deepSource:$("deep-source").value,referenceSource:$("reference-source").value,example:$("example").value.trim(),category,related,reactivated:conceptById.get(id)?.reactivated===true,contentVersion:7}]);
   local.overrides=local.overrides.filter(x=>x.id!==id).concat(c);mergeConcepts();
@@ -810,10 +843,12 @@ function download(name,object){
 }
 async function importFile(){
   if(!ownerMode||!CAN_WRITE)return;
+  const targetWorkspace=workspaceId;
   const file=$("import-file").files[0];if(!file){note("Selecione um arquivo JSON.");return;}
   try{
     const parsed=JSON.parse(await file.text());
-    if(!ownerMode||!CAN_WRITE||workspaceId!=="python")return;
+    if(!ownerMode||!CAN_WRITE||workspaceId!==targetWorkspace)return;
+    if(parsed.workspaceId&&parsed.workspaceId!==targetWorkspace)throw Error("Backup de outro workspace.");
     const incoming=validate(Array.isArray(parsed)?parsed:parsed.concepts);
     const progress=Array.isArray(parsed)?{}:validateProgress(parsed.progress||{});
     const selected=Array.isArray(parsed)?null:parsed.selected===undefined?null:validateSelection(parsed.selected);
@@ -821,9 +856,10 @@ async function importFile(){
     const importance=Array.isArray(parsed)||parsed.importance===undefined?null:validateConfidence(parsed.importance);
     const interest=Array.isArray(parsed)||parsed.interest===undefined?null:validateConfidence(parsed.interest);
     const learning=Array.isArray(parsed)||parsed.learning===undefined?null:L.validate(parsed.learning);
+    if(targetWorkspace!=="python")validateScopedState(targetWorkspace,{...blankLocal(),overrides:incoming,progress,selected:selected||[],confidence:confidence||{},importance:importance||{},interest:interest||{},learning:learning||L.blank()});
     const ids=new Set(incoming.map(c=>c.id));
-    if(!confirm(`Importar ${incoming.length} conceitos para Python? Os mesmos IDs serão atualizados e sincronizados.`))return;
-    if(!ownerMode||!CAN_WRITE||workspaceId!=="python")return;
+    if(!confirm(`Importar ${incoming.length} conceitos para ${registry.name(targetWorkspace)}? Os mesmos IDs serão atualizados e sincronizados.`))return;
+    if(!ownerMode||!CAN_WRITE||workspaceId!==targetWorkspace)return;
     local.overrides=local.overrides.filter(c=>!ids.has(c.id)).concat(incoming.map(c=>conceptById.get(c.id)?.reactivated===true?{...c,reactivated:true}:c));
     if(selected!==null)local.selected=selected;
     if(confidence!==null)local.confidence=confidence;
@@ -839,7 +875,7 @@ async function importFile(){
 // an actionable message if only script.js was updated on GitHub Pages.
 const REQUIRED_IDS = [
   "dictionary", "flashcards", "matrix", "manage", "search", "category",
-  "workspace-picker", "workspace-toggle", "workspace-list", "workspace-current-name", "representation-heading-title", "python-token-legend",
+  "workspace-cloud-panel", "workspace-cloud-name", "workspace-cloud-status", "workspace-sync-now", "workspace-snapshot-export", "workspace-draft-export", "workspace-previous-export", "workspace-draft-discard", "workspace-snapshot-reload", "italian-study-status", "archive-view-label", "workspace-picker", "workspace-toggle", "workspace-list", "workspace-current-name", "representation-heading-title", "python-token-legend",
   "confidence-filter", "importance-filter", "interest-filter", "selected-only", "selected-count",
   "archive-view", "archive-count", "archive-note", "clear", "count", "results", "alphabet-index",
   "matrix-category", "matrix-interest", "matrix-table", "matrix-detail", "matrix-ranking",
@@ -911,14 +947,14 @@ function bindEvents() {
   document.querySelectorAll("[data-grade]").forEach(b => b.addEventListener("click", () => {
     try { grade(b.dataset.grade); } catch (error) { reportError(error); }
   }));
-  if(!cloud)return;
+  if(!cloud&&![...workspacePrivate.values()].some(x=>x.sync))return;
   on("editor", "submit", saveEditor);
   on("cancel-edit", "click",()=>{if(ownerMode&&CAN_WRITE)clearEditor();});
   on("export-concepts", "click", () => {if(ownerMode)download("concepts.json", concepts);});
   on("export-backup", "click", () => {if(ownerMode)download("lexicon-backup.json",backupCloudState(local));});
   on("import", "click", importFile);
   on("reset-overrides", "click", () => {
-    if(!ownerMode||!CAN_WRITE||workspaceId!=="python")return;
+    if(!ownerMode||!CAN_WRITE)return;
     if (!confirm("Descartar as alterações locais dos conceitos e usar a base publicada? O progresso de revisão, a seleção, importância, interesse e confiança serão mantidos.")) return;
     local.overrides = [];
     mergeConcepts();
@@ -949,14 +985,67 @@ function validateCloudState(value) {
 }
 function backupCloudState(value) {
   const data = validateCloudState(value);
-  const merged = new Map(archiveBase.map(c => [c.id,c]));
-  base.forEach(c=>merged.set(c.id,c));
+  const merged = new Map((workspaceId==="python"?archiveBase:[]).map(c => [c.id,c]));
+  (workspaceId==="python"?base:registry.listConcepts(workspaceId)).forEach(c=>merged.set(c.id,c));
   data.overrides.forEach(c => merged.set(c.id,withPublicDefaults(c,merged.get(c.id))));
   return {
+    ...(workspaceId!=="python"?{workspaceId}:{}),
     concepts:Array.from(merged.values()).sort((a,b)=>collator.compare(a.term,b.term)),
     progress:data.progress, selected:data.selected,
     confidence:data.confidence, importance:data.importance, interest:data.interest, learning:data.learning
   };
+}
+function scopedId(id,value,allowComparison=true){
+  const prefix=workspaceConfig.find(w=>w.id===id)?.idPrefix;
+  if(!prefix||typeof value!=="string")return false;
+  if(value.startsWith(prefix)&&/^[a-z0-9-]+$/.test(value))return true;
+  if(allowComparison){const p=C.byKey(value);return !!p&&[p.a,p.b].every(x=>scopedId(id,x,false));}
+  return false;
+}
+function validateScopedState(id,raw){
+  const v=validateCloudState(raw);
+  const check=(key,comparison=true)=>{if(!scopedId(id,key,comparison))throw Error("ID de outro workspace: "+key);};
+  for(const c of v.overrides){check(c.id,false);c.related.forEach(x=>check(x,false));}
+  for(const map of [v.confidence,v.importance,v.interest,v.progress,v.learning.notes])Object.keys(map).forEach(x=>check(x));
+  v.selected.forEach(x=>check(x,false));
+  for(const e of [...v.learning.reviews,...v.learning.ratings])check(e.id);
+  for(const key of Object.keys(v.learning.types))key.split("|").forEach(x=>check(x,false));
+  return v;
+}
+async function setupWorkspacePrivate(w,access){
+  const entry={state:null,original:null,sync:null,message:"Consultando dados…"};
+  workspacePrivate.set(w.id,entry);
+  const client=window.LexiconAccess.client;
+  try{
+    const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),10000);
+    let result;
+    try{result=await client.from("lexicon_workspace_data").select("workspace_id,data,schema_version,revision,updated_at").eq("user_id",access.user.id).eq("workspace_id",w.id).abortSignal(controller.signal).maybeSingle();}
+    finally{clearTimeout(deadline);}
+    if(result.error)throw result.error;
+    if(!result.data)throw Error("Registro não encontrado. Execute setup-italiano.sql no SQL Editor.");
+    if(result.data.workspace_id!==w.id)throw Error("Registro fora do escopo.");
+    entry.original=JSON.parse(JSON.stringify(result.data));
+    entry.sync=window.LexiconWorkspaceSync.create({
+      client,ownerId:access.user.id,workspaceId:w.id,storage:window.localStorage,row:result.data,
+      validate:v=>validateScopedState(w.id,v),
+      status:m=>{entry.message=m;if(workspaceId===w.id)refreshWorkspaceCloud();},
+      blocked:()=>{if(workspaceId===w.id){CAN_WRITE=false;$("italian-study-status").hidden=w.id!=="italiano";const b=document.querySelector('[data-mode="manage"]');if(b)b.hidden=true;if(mode==="manage")selectMode("dictionary");refreshWorkspaceCloud();}},
+      onSaved:r=>{entry.original=r;if(workspaceId===w.id)refreshWorkspaceCloud();}
+    });
+    entry.state=validateScopedState(w.id,entry.sync.initial());
+    window.addEventListener("storage",e=>{if(e.key===entry.sync.key)entry.sync.externalChange();});
+    window.addEventListener("online",()=>entry.sync.schedule());
+    entry.sync.schedule();
+  }catch(error){entry.message="Edição indisponível: "+(error.message||"verifique o SQL");entry.state=null;}
+}
+function bindWorkspaceCloud(){
+  const current=()=>workspacePrivate.get(workspaceId);
+  $("workspace-sync-now").addEventListener("click",()=>current()?.sync?.flush());
+  $("workspace-snapshot-reload").addEventListener("click",()=>location.reload());
+  $("workspace-snapshot-export").addEventListener("click",()=>{const e=current();if(e?.original)download("lexicon-"+workspaceId+"-nuvem-rev-"+e.original.revision+".json",e.original);});
+  $("workspace-draft-export").addEventListener("click",()=>{const e=current();if(e?.sync)download("lexicon-"+workspaceId+"-rascunho.json",e.sync.exportDraft());});
+  $("workspace-previous-export").addEventListener("click",()=>{const p=current()?.sync?.previous();if(p)download("lexicon-"+workspaceId+"-revisao-anterior.json",p);});
+  $("workspace-draft-discard").addEventListener("click",()=>{const e=current();if(e?.sync&&confirm("Descartar somente o rascunho deste workspace?")){try{download("lexicon-"+workspaceId+"-rascunho.json",e.sync.exportDraft());e.sync.discard();location.reload();}catch(err){note(err.message);}}});
 }
 async function init() {
   const missing = REQUIRED_IDS.filter(id => !$(id));
@@ -1007,10 +1096,12 @@ async function init() {
         client:window.LexiconAccess.client,ownerId:access.user.id,storage:window.localStorage,row,
         validate:validateCloudState,status:m=>{$("cloud-status").textContent=m;},
         blocked:()=>{
-          CAN_WRITE=false;
-          const b=document.querySelector('[data-mode="manage"]');if(b)b.hidden=true;
           $("draft-discard").hidden=false;$("sync-now").disabled=true;
-          if(workspaceId==="python"&&mode==="manage")selectMode("dictionary");
+          if(workspaceId==="python"){
+            CAN_WRITE=false;
+            const b=document.querySelector('[data-mode="manage"]');if(b)b.hidden=true;
+            if(mode==="manage")selectMode("dictionary");
+          }
         },
         onSaved:r=>{originalSnapshot=r;$("previous-export").disabled=false;}
       });
@@ -1052,6 +1143,10 @@ async function init() {
     }catch(e){catalogs.delete(w.id);console.warn("Catálogo indisponível",w.id,e);note("Não foi possível carregar o catálogo "+w.name+". Confira o arquivo no GitHub.");}
   }
   mergeConcepts();
+  if(access.role==="owner"){
+    for(const w of workspaceConfig)if(w.id!=="python"&&w.active&&w.privateData&&catalogs.has(w.id))await setupWorkspacePrivate(w,access);
+    bindWorkspaceCloud();
+  }
   bindEvents();
   bindWorkspaces();
   if(window.LexiconGraph)graph=window.LexiconGraph.mount({
@@ -1060,7 +1155,7 @@ async function init() {
     openConcept:showConcept, openComparison,
     getAnnotation:(from,to)=>ownerMode?local.learning.types[from+"|"+to]?.type:undefined,
     setAnnotation:(from,to,type)=>{
-      if(!ownerMode||!CAN_WRITE||workspaceId!=="python"||!Object.hasOwn(L.TYPES,type)||!conceptById.get(from)?.related.includes(to))return;
+      if(!ownerMode||!CAN_WRITE||!Object.hasOwn(L.TYPES,type)||!conceptById.get(from)?.related.includes(to))return;
       local.learning.types[from+"|"+to]={type,at:Date.now()};persist();
     }
   });

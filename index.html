@@ -16,7 +16,8 @@
 <script src="taxonomy.js" defer></script>
 <script src="workspaces.js?v=11.1-beta1" defer></script>
 <script src="sync-python.js?v=11-beta2" defer></script>
-<script src="script.js?v=11.1-beta1" defer></script>
+<script src="sync-workspace.js?v=11.1-beta2" defer></script>
+<script src="script.js?v=11.1-beta2" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -39,6 +40,17 @@
 <button id="draft-discard" type="button" class="textbutton" hidden>Descartar rascunho após exportar</button>
 <button id="snapshot-reload" type="button" class="textbutton">Recarregar dados</button>
 </details>
+<details id="workspace-cloud-panel" class="cloud-panel" data-auth-only hidden>
+<summary>Minha conta e dados na nuvem — <span id="workspace-cloud-name"></span></summary>
+<p id="workspace-cloud-status" class="muted" role="status" aria-live="polite"></p>
+<p class="muted">Dados pessoais isolados por workspace. Aguarde a confirmação de sincronização antes de sair.</p>
+<button id="workspace-sync-now" type="button" class="secondary" disabled>Sincronizar agora</button>
+<button id="workspace-snapshot-export" type="button" class="secondary" disabled>Exportar cópia da nuvem</button>
+<button id="workspace-draft-export" type="button" class="secondary" disabled>Exportar rascunho local</button>
+<button id="workspace-previous-export" type="button" class="secondary" disabled>Exportar revisão anterior</button>
+<button id="workspace-draft-discard" type="button" class="textbutton" hidden>Descartar rascunho após exportar</button>
+<button id="workspace-snapshot-reload" type="button" class="textbutton">Recarregar dados</button>
+</details>
 <nav aria-label="Modo" id="navigation" hidden>
 <button type="button" data-mode="dictionary" aria-pressed="true">Dicionário</button>
 <button type="button" data-mode="flashcards" aria-pressed="false">Flashcards</button>
@@ -49,7 +61,7 @@
 <button type="button" data-mode="evolution" data-owner-only aria-pressed="false">Evolução</button>
 <button type="button" data-mode="manage" data-owner-only hidden aria-pressed="false">Gerenciar</button>
 </nav>
-<p id="italian-study-status" class="muted" data-auth-only hidden>Italiano: consulta e flashcards públicos. Avaliações pessoais deste workspace ainda não são sincronizadas.</p>
+<p id="italian-study-status" class="muted" data-auth-only hidden>Italiano: dados pessoais indisponíveis. Confira a configuração do workspace no painel da nuvem.</p>
 <p id="notice" role="status" hidden></p>
 <section id="dictionary" hidden>
 <div class="search-field">
@@ -67,7 +79,7 @@
 <div class="selection-bar" data-owner-only>
 <div><strong id="selected-count" aria-live="polite">0 conceitos ativos nos flashcards</strong>
 <label class="check-line"><input type="checkbox" id="selected-only"> Mostrar somente classificados</label>
-<label class="check-line"><input type="checkbox" id="archive-view"> Consultar acervo anterior <span id="archive-count"></span></label></div>
+<label class="check-line" id="archive-view-label"><input type="checkbox" id="archive-view"> Consultar acervo anterior <span id="archive-count"></span></label></div>
 </div>
 <p data-owner-only id="archive-note" class="muted" hidden>Os conceitos do acervo não aparecem nos flashcards. Use Reativar para recuperar um verbete, sem perder suas avaliações.</p>
 <div id="results"></div>

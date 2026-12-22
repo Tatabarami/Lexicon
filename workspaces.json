@@ -8,6 +8,8 @@
     "id": "italiano",
     "name": "Italiano",
     "active": true,
-    "catalog": "catalogs/italiano.json"
+    "catalog": "catalogs/italiano.json",
+    "privateData": true,
+    "idPrefix": "it-"
   }
 ]
