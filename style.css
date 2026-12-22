@@ -286,7 +286,7 @@ summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outli
 .dictionary-filters { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:.7rem 1rem; margin-bottom:.95rem; }
 .dictionary-filters .filter { display:grid; gap:.25rem; margin:0; font-size:.8rem; min-width:0; }
 .dictionary-filters .filter select { width:100%; max-width:100%; min-width:0; padding:.5rem .65rem; font-size:.88rem; }
-body:not([data-private-view="true"]) .dictionary-filters { grid-template-columns:minmax(0, 21rem); }
+body:not([data-study-view="true"]) .dictionary-filters { grid-template-columns:minmax(0, 21rem); }
 .alphabet-index {
   display:flex; flex-wrap:wrap; gap:.45rem;
   margin:1.1rem 0 .45rem;
@@ -355,7 +355,7 @@ footer p { font-size:.78rem; margin:.2rem 0; }
   #navigation { gap:.75rem 1.25rem; margin-bottom:1.3rem; }
   #navigation button { padding:.55rem 0; font-size:.86rem; }
   .dictionary-filters { grid-template-columns:minmax(0,1fr); gap:.55rem; }
-  body:not([data-private-view="true"]) .dictionary-filters { grid-template-columns:minmax(0,1fr); }
+  body:not([data-study-view="true"]) .dictionary-filters { grid-template-columns:minmax(0,1fr); }
   .alphabet-index { gap:.35rem; }
   .alphabet-letter { min-width:2.35rem; min-height:2.5rem; padding:.3rem .5rem; }
   .entry { padding:1.4rem 0 1.6rem; }
@@ -495,10 +495,10 @@ footer p { font-size:.78rem; margin:.2rem 0; }
 .study-format-control { grid-area:format; min-width:0; }
 .study-toolbar #progress { grid-area:progress; }
 .study-toolbar #shuffle { grid-area:shuffle; justify-self:end; }
-body:not([data-private-view="true"]) .study-toolbar {
+body:not([data-study-view="true"]) .study-toolbar {
   grid-template-areas:"shuffle shuffle" "format format" "progress progress";
 }
-body:not([data-private-view="true"]) .study-toolbar #shuffle { justify-self:start; }
+body:not([data-study-view="true"]) .study-toolbar #shuffle { justify-self:start; }
 @media (max-width:560px) {
   #flashcards > .filter, .study-format-control {
     display:grid;
@@ -516,13 +516,13 @@ body:not([data-private-view="true"]) .study-toolbar #shuffle { justify-self:star
     grid-template-areas:"mode mode" "format format" "progress shuffle";
     row-gap:.65rem;
   }
-  body:not([data-private-view="true"]) .study-toolbar {
+  body:not([data-study-view="true"]) .study-toolbar {
     grid-template-areas:"format format" "progress shuffle";
   }
   .study-format-control { margin-bottom:0; }
   .study-toolbar #progress { margin:0; min-width:0; }
   .study-toolbar #shuffle,
-  body:not([data-private-view="true"]) .study-toolbar #shuffle {
+  body:not([data-study-view="true"]) .study-toolbar #shuffle {
     justify-self:end;
     min-height:44px;
     padding:.45rem .8rem;
@@ -556,3 +556,9 @@ body:not([data-role="owner"]) [data-auth-only] {display:none !important}
 /* Workspace identity follows the existing masthead type and color. */
 #workspace-subtitle { margin-top: .3rem; }
 .olfactory-model { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 1.02rem; line-height: 1.7; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; }
+
+/* Lexicon 11.3: personal learning, distinct from editorial access. */
+body:not([data-study-view="true"]) [data-study-only] {display:none !important;}
+body:not([data-role="reader"]) [data-guest-only] {display:none !important;}
+#guest-panel label {display:block;margin:.8rem 0 .35rem;}
+#guest-panel input {max-width:100%;margin-bottom:.6rem;}

@@ -1,4 +1,4 @@
-/* Lexicon 11.2; workspaces autônomos. */
+/* Lexicon 11.3; aprendizagem local isolada da administração. */
 (function () {
 "use strict";
 
@@ -19,7 +19,10 @@ const collator = new Intl.Collator("pt-BR", {sensitivity: "base"});
 
 let cloud = null;
 let graph = null;
-let ownerMode=false;
+let ownerMode=false, guestMode=false;
+const guestStates=new Map();
+const studyView=()=>ownerMode||guestMode;
+const guestKey=id=>"lexicon-v11-guest-study-v1-"+id;
 let base = [];
 let archiveBase = [];
 let archived = [];
@@ -63,9 +66,99 @@ function reportError(error) {
 
 function activeCloud(){return workspaceId==="python"?cloud:workspacePrivate.get(workspaceId)?.sync;}
 function persist(){
+  if(guestMode)return saveGuest();
   const sync=activeCloud();
-  if(!ownerMode||!CAN_WRITE||!sync)return false;
+  if(!ownerMode||!CAN_WRITE||!sync||document.body.dataset.role!=="owner")return false;
   return sync.changed(local,workspaceId);
+}
+function guestPayload(value){
+  const {progress,selected,confidence,importance,interest,learning}=value;
+  return {progress,selected,confidence,importance,interest,learning};
+}
+function guestEnvelope(id,value){
+  return {format:"lexicon-guest-study",version:1,workspaceId:id,data:guestPayload(value)};
+}
+function readGuestEnvelope(id,envelope){
+  if(!envelope||envelope.format!=="lexicon-guest-study"||envelope.version!==1||envelope.workspaceId!==id)throw Error("Arquivo de aprendizagem local ou workspace incompatível.");
+  const raw=envelope.data;
+  if(!raw||typeof raw!=="object"||Array.isArray(raw)||Object.keys(raw).sort().join("|")!=="confidence|importance|interest|learning|progress|selected")throw Error("Campos de aprendizagem inválidos.");
+  const v=validateCloudState({...raw,overrides:[]});
+  const known=new Set(registry.listConcepts(id).map(c=>c.id));
+  const check=(key,allowPair=true)=>{
+    if(known.has(key))return;
+    const r=allowPair?C.byKey(key):null;
+    if(!r||!known.has(r.a)||!known.has(r.b))throw Error("Conceito não pertence ao catálogo deste workspace: "+key);
+  };
+  for(const k of ["confidence","importance","interest","progress"]){
+    if(Object.keys(raw[k]).length!==Object.keys(v[k]).length)throw Error("Classificação ou revisão inválida.");
+    Object.keys(v[k]).forEach(x=>check(x,k==="progress"));
+  }
+  if(raw.selected.length!==v.selected.length)throw Error("Seleção inválida.");
+  v.selected.forEach(x=>check(x,false));
+  Object.keys(v.learning.notes).forEach(x=>check(x));
+  for(const e of [...v.learning.reviews,...v.learning.ratings])check(e.id);
+  for(const key of Object.keys(v.learning.types))key.split("|").forEach(x=>check(x,false));
+  return v;
+}
+function guestStatus(message){
+  $("guest-status").textContent=message;
+}
+function loadGuest(id){
+  let entry=guestStates.get(id);
+  if(entry){
+    guestStatus(entry.message);
+    return entry.state;
+  }
+  entry={state:blankLocal(),expected:null,blocked:false,message:"Seu progresso fica somente neste navegador."};
+  try{
+    entry.expected=window.localStorage.getItem(guestKey(id));
+    if(entry.expected!==null)entry.state=readGuestEnvelope(id,JSON.parse(entry.expected));
+  }catch(error){
+    entry.blocked=true;entry.message="Não foi possível ler os dados locais. O arquivo anterior não será sobrescrito. Você pode estudar e exportar o progresso desta sessão.";
+  }
+  guestStates.set(id,entry);guestStatus(entry.message);return entry.state;
+}
+function saveGuest(next=local){
+  // Never call either cloud module, even if a session becomes available mid-page.
+  if(!guestMode||ownerMode||document.body.dataset.role==="owner")return false;
+  const entry=guestStates.get(workspaceId);
+  if(!entry)return false;
+  try{
+    if(entry.blocked)throw Error("Armazenamento bloqueado; recarregue após guardar um backup.");
+    if(window.localStorage.getItem(guestKey(workspaceId))!==entry.expected)throw Error("Outra aba alterou os dados. Exporte o progresso desta aba antes de recarregar.");
+    const envelope=guestEnvelope(workspaceId,next);
+    const serialized=JSON.stringify(envelope);
+    window.localStorage.setItem(guestKey(workspaceId),serialized);
+    entry.expected=serialized;entry.state=next;entry.message="Progresso salvo neste navegador.";guestStatus(entry.message);return true;
+  }catch(error){
+    entry.blocked=true;entry.message="Progresso não gravado: "+(error.message||"armazenamento indisponível")+". Exporte um backup antes de sair.";guestStatus(entry.message);note(entry.message);return false;
+  }
+}
+function bindGuest(){
+  on("guest-export","click",()=>{if(guestMode&&!ownerMode)download("lexicon-progresso-"+workspaceId+".json",guestEnvelope(workspaceId,local));});
+  on("guest-import","click",async()=>{
+    if(!guestMode||ownerMode)return;
+    const target=workspaceId,file=$("guest-file").files[0];
+    if(!file){guestStatus("Escolha um arquivo JSON de progresso.");return;}
+    try{
+      if(file.size>20*1024*1024)throw Error("Arquivo excede 20 MB.");
+      const next=readGuestEnvelope(target,JSON.parse(await file.text()));
+      if(!guestMode||ownerMode||workspaceId!==target||document.body.dataset.role==="owner")return;
+      if(!confirm("Substituir somente seu progresso local de "+registry.name(target)+" pelo backup? Exporte o progresso atual antes, se quiser preservá-lo."))return;
+      if(!saveGuest(next))return;
+      local=next; $("guest-file").value=""; selectMode(mode);
+      guestStatus("Backup importado neste navegador.");
+    }catch(error){guestStatus("Importação recusada: "+error.message);}
+  });
+  window.addEventListener("storage",event=>{
+    if(!guestMode)return;
+    for(const [id,entry] of guestStates){
+      if(event.key!==null&&event.key!==guestKey(id))continue;
+      if(event.key!==null&&event.newValue===entry.expected)continue;
+      entry.blocked=true;entry.message="Outra aba alterou o progresso. Exporte o progresso desta aba se necessário e recarregue.";
+      if(id===workspaceId){guestStatus(entry.message);note(entry.message);}
+    }
+  });
 }
 function validate(array) {
   if(!Array.isArray(array)) throw Error("Esperava uma lista de conceitos.");
@@ -95,7 +188,7 @@ function validateConfidence(value){
 }
 function confidenceFor(id){return owns(local.confidence,id)?local.confidence[id]:0;}
 function setConfidence(id,level){
-  if(!ownerMode||!CAN_WRITE)return;
+  if(!studyView()||!CAN_WRITE)return;
   if(!conceptById.has(id)||!Number.isInteger(level)||level<0||level>5)return;
   const previous=confidenceFor(id);if(previous===level)return;
   if(level===0)delete local.confidence[id];else local.confidence[id]=level;
@@ -126,7 +219,7 @@ function confidenceControl(c,onChange){
 const IMPORTANCE_LABELS=["Não classificado","Curioso","Útil","Importante","Necessário","Prioridade"];
 function importanceFor(id){return owns(local.importance,id)?local.importance[id]:0;}
 function setImportance(id,level){
-  if(!ownerMode||!CAN_WRITE)return;
+  if(!studyView()||!CAN_WRITE)return;
   if(!conceptById.has(id)||!Number.isInteger(level)||level<0||level>5)return;
   const previous=importanceFor(id);if(previous===level)return;
   if(level===0)delete local.importance[id];else local.importance[id]=level;
@@ -151,7 +244,7 @@ function interestControl(c,onChange){
   select.append(...[0,1,2,3,4,5].map(i=>new Option(i===0?INTEREST_LABELS[i]:i+" · "+INTEREST_LABELS[i],String(i))));
   select.value=String(interestFor(c.id));select.disabled=!CAN_WRITE;
   select.addEventListener("change",()=>{
-    if(!ownerMode||!CAN_WRITE)return;
+    if(!studyView()||!CAN_WRITE)return;
     const value=Number(select.value);
     if(!conceptById.has(c.id)||!Number.isInteger(value)||value<0||value>5)return;
     const previous=interestFor(c.id);if(previous===value)return;
@@ -218,10 +311,14 @@ function loadWorkspaceConcepts(){
   const snapshot=workspaceId==="python"?privateSnapshot:entry?.state;
   const sync=activeCloud();
   ownerMode=!!snapshot;
-  CAN_WRITE=ownerMode&&!!sync&&sync.ready();
+  CAN_WRITE=guestMode||(ownerMode&&!!sync&&sync.ready());
   document.body.dataset.privateView=String(ownerMode);
-  const manageButton=document.querySelector('[data-mode="manage"]');if(manageButton)manageButton.hidden=!CAN_WRITE;
-  local=ownerMode?snapshot:blankLocal();
+  document.body.dataset.studyView=String(studyView());
+  const manageButton=document.querySelector('[data-mode="manage"]');if(manageButton)manageButton.hidden=!ownerMode||!CAN_WRITE;
+  $("guest-panel").hidden=!guestMode;
+  $("study-catalog-option").hidden=!guestMode;
+  $("study-catalog-option").disabled=!guestMode;
+  local=ownerMode?snapshot:guestMode?loadGuest(workspaceId):blankLocal();
   if(ownerMode&&workspaceId==="python"){loadPrivatePython();return;}
   if(ownerMode){loadPrivateCatalog();return;}
   concepts=registry.listConcepts(workspaceId).sort((a,b)=>collator.compare(a.term,b.term));
@@ -308,10 +405,11 @@ function openWorkspace(id){
   $("olfactory-legend").hidden=id!=="olfato";
   $("archive-view").checked=false;$("selected-only").checked=false;
   for(const field of ["importance-filter","interest-filter","confidence-filter","study-importance","study-confidence","study-interest","matrix-category","matrix-interest"])$(field).value="";
-  $("archive-view-label").hidden=id!=="python";
   loadWorkspaceConcepts();
+  $("archive-view-label").hidden=id!=="python"||!ownerMode;
+  if(guestMode)$("study-mode").value="catalog";
   $("italian-study-status").hidden=id==="python"||CAN_WRITE;
-  refreshWorkspaceCloud();if(CAN_WRITE)clearEditor();selectMode("dictionary");renderWorkspaceMenu();
+  refreshWorkspaceCloud();if(ownerMode&&CAN_WRITE)clearEditor();selectMode("dictionary");renderWorkspaceMenu();
 }
 function bindWorkspaces(){
   document.addEventListener("click",event=>{
@@ -341,8 +439,8 @@ function button(text,action,cls="textbutton"){
 }
 function selectMode(next) {
   if(!workspaceId)return;
-  if(next==="manage"&&!CAN_WRITE)return;
-  if(!ownerMode&&next!=="dictionary"&&next!=="flashcards"&&next!=="graph"&&next!=="compare"&&next!=="representations")return;
+  if(next==="manage"&&(!ownerMode||!CAN_WRITE))return;
+  if(!studyView()&&next!=="dictionary"&&next!=="flashcards"&&next!=="graph"&&next!=="compare"&&next!=="representations")return;
   mode=next;
   for(const id of ["dictionary","flashcards","graph","compare","representations","matrix","evolution","manage"])$(id).hidden=id!==next;
   document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===next)));
@@ -430,7 +528,7 @@ function renderDictionary(focusLetter=false){
     const layers=definitionLayers(c);if(layers)article.append(layers);
     if(c.example)article.append(el("p",c.example,"example"));
     article.append(el("span",c.category,"category"));
-    if(ownerMode){
+    if(studyView()){
     article.append(importanceControl(c,()=>{updateSelectionCount();if($("importance-filter").value!==""||$("selected-only").checked){renderDictionary();$("importance-filter").focus();}}));
     article.append(interestControl(c,()=>{if($("interest-filter").value!==""){renderDictionary();$("interest-filter").focus();}}));
     article.append(personalNote(c));
@@ -463,7 +561,7 @@ function personalNote(c){
     history.hidden=!rows.length;
   }
   const save=button("Registrar compreensão",()=>{
-    if(!ownerMode||!CAN_WRITE)return;
+    if(!studyView()||!CAN_WRITE)return;
     const value=field.value.trim();if(value.length>4000){status.textContent="Limite de 4.000 caracteres.";return;}
     if(value===L.latest(local.learning,c.id)){status.textContent="Nenhuma alteração para registrar.";return;}
     if(L.addNote(local.learning,c.id,value)){const ok=persist();status.textContent=ok?"Formulação salva.":"Não foi possível confirmar o salvamento. Exporte um backup.";showHistory();}
@@ -629,13 +727,13 @@ function renderCompare(){
   const panel=el("div",undefined,"comparison-distinction");
   if(r){
     panel.append(el("h3","O que têm em comum"),el("p",r.common),el("h3","Como se distinguem e se relacionam"),el("p",r.relation),comparisonSources(r));
-    if(ownerMode)panel.append(personalNote({id:C.key(r),term:C.title(r,conceptById)}));
+    if(studyView())panel.append(personalNote({id:C.key(r),term:C.title(r,conceptById)}));
   }else{
     panel.append(el("h3","Comparação livre"),el("p","Este par ainda não possui comparação curada. As definições são exibidas lado a lado, sem inferir uma relação entre elas.","muted"));
     const links=[];
     for(const [from,to] of [[first,second],[second,first]]){
       if(!from.related.includes(to.id))continue;
-      const manual=ownerMode?local.learning.types[from.id+"|"+to.id]?.type:undefined;
+      const manual=studyView()?local.learning.types[from.id+"|"+to.id]?.type:undefined;
       const type=window.LexiconGraph?.annotation(from.id,to.id,manual)?.type;
       links.push(from.term+" → "+to.term+" · "+(type?L.TYPES[type]:"Associação não classificada"));
     }
@@ -645,7 +743,7 @@ function renderCompare(){
 }
 function weekStart(at){const d=new Date(at);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime();}
 function renderEvolution(){
-  if(!ownerMode)return;
+  if(!studyView())return;
   const state=local.learning,summary=$("evolution-summary"),chart=$("evolution-chart"),cal=$("evolution-calibration"),ratings=$("evolution-ratings");
   summary.replaceChildren();chart.replaceChildren();cal.replaceChildren();ratings.replaceChildren();
   const total=state.reviews.length,good=state.reviews.filter(e=>e.grade==="good").length;
@@ -695,9 +793,10 @@ function currentProgress(id){return owns(local.progress,id)?local.progress[id]:n
 function reviewId(c){return c.reviewKey||c.id;}
 function due(c,now=Date.now()){const p=currentProgress(reviewId(c));return !p||p.due<=now;}
 function studyConcepts(){
-  const cat=$("study-category").value;if(!ownerMode)return concepts.filter(c=>!cat||c.category===cat);
+  const cat=$("study-category").value;if(!studyView())return concepts.filter(c=>!cat||c.category===cat);
   const imp=$("study-importance").value,conf=$("study-confidence").value,interest=$("study-interest").value;
-  return concepts.filter(c=>importanceFor(c.id)>0&&(!cat||c.category===cat)&&(!imp||importanceFor(c.id)===Number(imp))&&(!conf||confidenceFor(c.id)===Number(conf))&&(!interest||interestFor(c.id)===Number(interest)));
+  const entire=guestMode&&$("study-mode").value==="catalog";
+  return concepts.filter(c=>(entire||importanceFor(c.id)>0)&&(!cat||c.category===cat)&&(!imp||importanceFor(c.id)===Number(imp))&&(!conf||confidenceFor(c.id)===Number(conf))&&(!interest||interestFor(c.id)===Number(interest)));
 }
 function studyCards(){
   const list=studyConcepts(),format=studyFormat();
@@ -770,7 +869,7 @@ function delayFor(grade,id){
 }
 function resetQueue(shuffle=false){
   const list=studyCards();
-  queue=applyStudyOrder(list.filter(c=>$("study-mode").value==="all"||due(c)));
+  queue=applyStudyOrder(list.filter(c=>$("study-mode").value!=="due"||due(c)));
   if(shuffle)for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}
   position=0;revealed=false;resetRecall();renderCard();
 }
@@ -793,11 +892,11 @@ function renderCard(){
   $("card").setAttribute("aria-controls","card-layers");
   $("card-layers").hidden=!c||!revealed;$("card-layers").replaceChildren();
   if(c&&revealed){const layers=definitionLayers(c,true);if(layers)$("card-layers").append(layers);if(CAN_WRITE&&ownerMode&&(!c.definition||!c.deepDefinition||!c.referenceDefinition))$("card-layers").append(button("Editar explicações",()=>openEditor(c)));const items=c.related.map(id=>conceptById.get(id)).filter(Boolean);if(items.length){const row=el("div",undefined,"related");row.append(el("span","Conceitos relacionados:","muted"));for(const item of items)row.append(button(item.term,()=>showConcept(item.id)));$("card-layers").append(row);}}
-  $("card-importance").hidden=!c||!ownerMode;$("card-importance").replaceChildren();if(c&&ownerMode)$("card-importance").append(importanceControl(c,()=>cardRatingChanged(c)));
-  $("card-interest").hidden=!c||!ownerMode;$("card-interest").replaceChildren();if(c&&ownerMode)$("card-interest").append(interestControl(c,()=>cardRatingChanged(c)));
-  $("card-confidence").hidden=!c||!ownerMode;$("card-confidence").replaceChildren();
-  if(c&&ownerMode)$("card-confidence").append(confidenceControl(c,()=>cardRatingChanged(c)));
-  $("grades").hidden=!CAN_WRITE||!ownerMode||!c||!revealed||(!c.definition&&!c.comparison);
+  $("card-importance").hidden=!c||!studyView();$("card-importance").replaceChildren();if(c&&studyView())$("card-importance").append(importanceControl(c,()=>cardRatingChanged(c)));
+  $("card-interest").hidden=!c||!studyView();$("card-interest").replaceChildren();if(c&&studyView())$("card-interest").append(interestControl(c,()=>cardRatingChanged(c)));
+  $("card-confidence").hidden=!c||!studyView();$("card-confidence").replaceChildren();
+  if(c&&studyView())$("card-confidence").append(confidenceControl(c,()=>cardRatingChanged(c)));
+  $("grades").hidden=!CAN_WRITE||!studyView()||!c||!revealed||(!c.definition&&!c.comparison);
   $("prev").disabled=!c||position===0;$("next").disabled=!c||position===queue.length-1;
   $("shuffle").disabled=queue.length<2;
   $("progress").textContent=c?`${position+1} de ${queue.length}`:"0 cartões";
@@ -811,22 +910,22 @@ function renderCard(){
   if(revealed&&prompt.detail)$("card-layers").prepend(el("p",prompt.detail,"muted"));
   if(revealed&&prompt.pair)$("card-layers").append(button("Comparar conceitos",()=>openComparison(c.id,prompt.pair.id)));
   if(c.comparison){
-    if(ownerMode)$("card-importance").prepend(el("p","Classificações do verbete "+c.term+" · revisão registrada para o par.","muted"));
+    if(studyView())$("card-importance").prepend(el("p","Classificações do verbete "+c.term+" · revisão registrada para o par.","muted"));
     if(revealed){
       $("card-layers").prepend(comparisonSources(c.comparison));
       $("card-layers").append(button("Abrir comparação completa",()=>openComparison(c.comparison.a,c.comparison.b)));
       const other=conceptById.get(C.other(c.comparison,c.id)),detail=el("details",undefined,"definition-layer");
       if(other){detail.append(el("summary","Consultar explicações de "+other.term),el("p",readableDefinition(other.definition)||"Definição pendente."));const layers=definitionLayers(other,true);if(layers)detail.append(layers);$("card-layers").append(detail);}
-      if(ownerMode)$("card-layers").append(personalNote({id:reviewId(c),term:C.title(c.comparison,conceptById)}));
+      if(studyView())$("card-layers").append(personalNote({id:reviewId(c),term:C.title(c.comparison,conceptById)}));
     }
-  }else if(revealed&&ownerMode)$("card-layers").append(personalNote(c));
+  }else if(revealed&&studyView())$("card-layers").append(personalNote(c));
   const format=n=>n+" "+(n===1?"dia":"dias");
   $("hard-delay").textContent=format(delayFor("hard",reviewId(c)));
   $("good-delay").textContent=format(delayFor("good",reviewId(c)));
 }
 function move(delta){const next=position+delta;if(next>=0&&next<queue.length){position=next;revealed=false;resetRecall();renderCard();}}
 function grade(value){
-  if(!ownerMode||!CAN_WRITE||!Object.hasOwn(L.GRADE,value))return;
+  if(!studyView()||!CAN_WRITE||!Object.hasOwn(L.GRADE,value))return;
   const c=queue[position];if(!c||!revealed||(!c.definition&&!c.comparison))return;
   const interval=delayFor(value,reviewId(c));
   local.progress[reviewId(c)]={interval,due:Date.now()+interval*DAY};
@@ -902,6 +1001,7 @@ async function importFile(){
 // an actionable message if only script.js was updated on GitHub Pages.
 const REQUIRED_IDS = [
   "dictionary", "flashcards", "matrix", "manage", "search", "category",
+  "guest-panel", "guest-status", "guest-export", "guest-file", "guest-import", "study-catalog-option",
   "workspace-subtitle", "olfactory-legend", "workspace-cloud-panel", "workspace-cloud-name", "workspace-cloud-status", "workspace-sync-now", "workspace-snapshot-export", "workspace-draft-export", "workspace-previous-export", "workspace-draft-discard", "workspace-snapshot-reload", "italian-study-status", "archive-view-label", "workspace-picker", "workspace-toggle", "workspace-list", "workspace-current-name", "representation-heading-title", "python-token-legend",
   "confidence-filter", "importance-filter", "interest-filter", "selected-only", "selected-count",
   "archive-view", "archive-count", "archive-note", "clear", "count", "results", "alphabet-index",
@@ -1081,6 +1181,7 @@ async function init() {
   }
   const access=window.LexiconAccess?await window.LexiconAccess.ready:{role:"reader",user:null};
   ownerMode=false;
+  guestMode=access.role!=="owner";
   $("study-mode").value="all";$("study-order").value="manual";
   try {
     const response = await fetch("./concepts.json", {cache: "no-cache"});
@@ -1179,14 +1280,15 @@ async function init() {
     bindWorkspaceCloud();
   }
   bindEvents();
+  if(guestMode)bindGuest();
   bindWorkspaces();
   if(window.LexiconGraph)graph=window.LexiconGraph.mount({
-    getConcepts:()=>concepts, isOwner:()=>ownerMode,
+    getConcepts:()=>concepts, isOwner:()=>studyView(),
     getConfidence:confidenceFor, getImportance:importanceFor, getInterest:interestFor,
     openConcept:showConcept, openComparison,
-    getAnnotation:(from,to)=>ownerMode?local.learning.types[from+"|"+to]?.type:undefined,
+    getAnnotation:(from,to)=>studyView()?local.learning.types[from+"|"+to]?.type:undefined,
     setAnnotation:(from,to,type)=>{
-      if(!ownerMode||!CAN_WRITE||!Object.hasOwn(L.TYPES,type)||!conceptById.get(from)?.related.includes(to))return;
+      if(!studyView()||!CAN_WRITE||!Object.hasOwn(L.TYPES,type)||!conceptById.get(from)?.related.includes(to))return;
       local.learning.types[from+"|"+to]={type,at:Date.now()};persist();
     }
   });

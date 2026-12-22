@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://gonyshbafxtjjargilcx.supabase.co; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'self'">
-<link rel="stylesheet" href="style.css?v=11.2">
+<link rel="stylesheet" href="style.css?v=11.3">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="auth.js?v=11-beta2" defer></script>
 <script src="graph.js?v=10.0" defer></script>
@@ -17,7 +17,7 @@
 <script src="workspaces.js?v=11.2" defer></script>
 <script src="sync-python.js?v=11-beta2" defer></script>
 <script src="sync-workspace.js?v=11.1-beta2" defer></script>
-<script src="script.js?v=11.2.1" defer></script>
+<script src="script.js?v=11.3" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -57,8 +57,8 @@
 <button type="button" data-mode="compare" aria-pressed="false">Comparar</button>
 <button type="button" data-mode="representations" aria-pressed="false">Representações</button>
 <button type="button" data-mode="graph" aria-pressed="false">Knowledge Graph</button>
-<button type="button" data-mode="matrix" data-owner-only aria-pressed="false">Knowledge Matrix</button>
-<button type="button" data-mode="evolution" data-owner-only aria-pressed="false">Evolução</button>
+<button type="button" data-mode="matrix" data-study-only aria-pressed="false">Knowledge Matrix</button>
+<button type="button" data-mode="evolution" data-study-only aria-pressed="false">Evolução</button>
 <button type="button" data-mode="manage" data-owner-only hidden aria-pressed="false">Gerenciar</button>
 </nav>
 <p id="italian-study-status" class="muted" data-auth-only hidden>Dados pessoais indisponíveis. Confira a configuração do workspace no painel da nuvem.</p>
@@ -70,30 +70,31 @@
 </div>
 <div class="dictionary-filters">
 <div class="filter"><label for="category">Categoria</label><select id="category"><option value="">Todas</option></select></div>
-<div data-owner-only class="filter confidence-filter"><label for="confidence-filter">Confiança</label><select id="confidence-filter"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1 · Desconheço</option><option value="2">2 · Reconheço</option><option value="3">3 · Compreendo parcialmente</option><option value="4">4 · Consigo explicar</option><option value="5">5 · Domino o conceito</option></select></div>
-<div data-owner-only class="filter"><label for="importance-filter">Importância</label><select id="importance-filter"><option value="">Todos os níveis de importância</option><option value="0">Não classificado</option><option value="5">Prioridade</option><option value="4">Necessário</option><option value="3">Importante</option><option value="2">Útil</option><option value="1">Curioso</option></select></div>
-<div data-owner-only class="filter"><label for="interest-filter">Interesse pessoal</label><select id="interest-filter"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1 · Muito baixo</option><option value="2">2 · Baixo</option><option value="3">3 · Moderado</option><option value="4">4 · Alto</option><option value="5">5 · Muito alto</option></select></div>
+<div data-study-only class="filter confidence-filter"><label for="confidence-filter">Confiança</label><select id="confidence-filter"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1 · Desconheço</option><option value="2">2 · Reconheço</option><option value="3">3 · Compreendo parcialmente</option><option value="4">4 · Consigo explicar</option><option value="5">5 · Domino o conceito</option></select></div>
+<div data-study-only class="filter"><label for="importance-filter">Importância</label><select id="importance-filter"><option value="">Todos os níveis de importância</option><option value="0">Não classificado</option><option value="5">Prioridade</option><option value="4">Necessário</option><option value="3">Importante</option><option value="2">Útil</option><option value="1">Curioso</option></select></div>
+<div data-study-only class="filter"><label for="interest-filter">Interesse pessoal</label><select id="interest-filter"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1 · Muito baixo</option><option value="2">2 · Baixo</option><option value="3">3 · Moderado</option><option value="4">4 · Alto</option><option value="5">5 · Muito alto</option></select></div>
 </div>
 <div id="alphabet-index" class="alphabet-index" role="group" aria-label="Índice alfabético"></div>
 <div class="between"><p id="count" class="muted" aria-live="polite"></p><button id="clear" class="textbutton" hidden>Limpar busca</button></div>
-<div class="selection-bar" data-owner-only>
+<div class="selection-bar" data-study-only>
 <div><strong id="selected-count" aria-live="polite">0 conceitos ativos nos flashcards</strong>
 <label class="check-line"><input type="checkbox" id="selected-only"> Mostrar somente classificados</label>
-<label class="check-line" id="archive-view-label"><input type="checkbox" id="archive-view"> Consultar acervo anterior <span id="archive-count"></span></label></div>
+<label class="check-line" id="archive-view-label" data-owner-only><input type="checkbox" id="archive-view"> Consultar acervo anterior <span id="archive-count"></span></label></div>
 </div>
 <p data-owner-only id="archive-note" class="muted" hidden>Os conceitos do acervo não aparecem nos flashcards. Use Reativar para recuperar um verbete, sem perder suas avaliações.</p>
 <div id="results"></div>
 </section>
 <section id="flashcards" hidden>
+<p data-guest-only class="muted">Estude todo o catálogo ou selecione Todos os classificados. Atribua importância aos conceitos que deseja revisar na sua seleção pessoal.</p>
 <p data-owner-only class="muted">Os conceitos ativos com qualquer nível de importância entram automaticamente aqui. Remova a classificação para retirá-los dos flashcards. Nos modos Relacional e Diferencial, use pares curados com ao menos um conceito que atende aos filtros.</p>
 <div class="filter"><label for="study-category">Categoria</label><select id="study-category"><option value="">Todas</option></select></div>
-<div data-owner-only class="filter"><label for="study-importance">Importância</label><select id="study-importance"><option value="">Todas as classificações</option><option value="5">Prioridade</option><option value="4">Necessário</option><option value="3">Importante</option><option value="2">Útil</option><option value="1">Curioso</option></select></div>
-<div data-owner-only class="filter"><label for="study-interest">Interesse pessoal</label><select id="study-interest"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1 · Muito baixo</option><option value="2">2 · Baixo</option><option value="3">3 · Moderado</option><option value="4">4 · Alto</option><option value="5">5 · Muito alto</option></select></div>
-<div data-owner-only class="filter"><label for="study-confidence">Confiança</label><select id="study-confidence"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
-<div data-owner-only class="filter"><label for="study-order">Ordem</label><select id="study-order"><option value="manual">Alfabética</option><option value="importance" selected>Importância</option><option value="confidence">Menor confiança</option><option value="interest">Maior interesse pessoal</option><option value="adaptive">Revisão adaptativa</option></select></div>
-<div class="study-summary" data-owner-only><div><strong id="due-count">0</strong><small>Para revisar</small></div><div><strong id="studied-count">0</strong><small>Já estudados</small></div><div><strong id="total-count">0</strong><small>Cartões da seleção</small></div></div>
+<div data-study-only class="filter"><label for="study-importance">Importância</label><select id="study-importance"><option value="">Todas as classificações</option><option value="5">Prioridade</option><option value="4">Necessário</option><option value="3">Importante</option><option value="2">Útil</option><option value="1">Curioso</option></select></div>
+<div data-study-only class="filter"><label for="study-interest">Interesse pessoal</label><select id="study-interest"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1 · Muito baixo</option><option value="2">2 · Baixo</option><option value="3">3 · Moderado</option><option value="4">4 · Alto</option><option value="5">5 · Muito alto</option></select></div>
+<div data-study-only class="filter"><label for="study-confidence">Confiança</label><select id="study-confidence"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+<div data-study-only class="filter"><label for="study-order">Ordem</label><select id="study-order"><option value="manual">Alfabética</option><option value="importance" selected>Importância</option><option value="confidence">Menor confiança</option><option value="interest">Maior interesse pessoal</option><option value="adaptive">Revisão adaptativa</option></select></div>
+<div class="study-summary" data-study-only><div><strong id="due-count">0</strong><small>Para revisar</small></div><div><strong id="studied-count">0</strong><small>Já estudados</small></div><div><strong id="total-count">0</strong><small>Cartões da seleção</small></div></div>
 <div class="study-toolbar">
-<div class="study-mode-control" data-owner-only><label for="study-mode" class="sr-only">Modo de estudo</label><select id="study-mode"><option value="due">Revisão programada</option><option value="all" selected>Todos os classificados</option></select></div>
+<div class="study-mode-control" data-study-only><label for="study-mode" class="sr-only">Modo de estudo</label><select id="study-mode"><option id="study-catalog-option" value="catalog" hidden disabled>Todo o catálogo</option><option value="due">Revisão programada</option><option value="all" selected>Todos os classificados</option></select></div>
 <div class="filter study-format-control"><label for="study-format">Modalidade</label><select id="study-format"><option value="definition">Definição</option><option value="inverse">Inversa</option><option value="relational">Relacional</option><option value="differential">Diferencial</option><option value="applied">Aplicada</option><option value="inferential">Inferencial</option><option value="explanatory">Explicativa</option></select></div>
 <p class="muted" id="progress" aria-live="polite"></p>
 <button type="button" id="shuffle" class="secondary">Embaralhar</button>
@@ -101,10 +102,10 @@
 <button type="button" class="flashcard" id="card"><span id="face" class="eyebrow"></span><span id="card-text"></span><span id="card-example" class="muted"></span><span id="hint" class="hint"></span></button>
 <div id="recall-panel" class="recall-panel" hidden><label for="recall-answer">Minha tentativa (opcional, não é salva)</label><textarea id="recall-answer" rows="3" maxlength="4000" placeholder="Formule sua resposta antes de revelar…"></textarea></div>
 <div id="card-layers" hidden></div>
-<div data-owner-only id="card-importance" hidden></div>
-<div data-owner-only id="card-interest" hidden></div>
-<div data-owner-only id="card-confidence" class="card-confidence" hidden></div>
-<div data-owner-only id="grades" hidden><p>Como foi sua lembrança?</p><div class="grades"><button data-grade="again">Não lembrei<small>10 min</small></button><button data-grade="hard">Difícil<small id="hard-delay">1 dia</small></button><button data-grade="good">Lembrei<small id="good-delay">3 dias</small></button></div></div>
+<div data-study-only id="card-importance" hidden></div>
+<div data-study-only id="card-interest" hidden></div>
+<div data-study-only id="card-confidence" class="card-confidence" hidden></div>
+<div data-study-only id="grades" hidden><p>Como foi sua lembrança?</p><div class="grades"><button data-grade="again">Não lembrei<small>10 min</small></button><button data-grade="hard">Difícil<small id="hard-delay">1 dia</small></button><button data-grade="good">Lembrei<small id="good-delay">3 dias</small></button></div></div>
 <div class="between controls"><button id="prev" class="secondary">Anterior</button><button id="next" class="secondary">Próximo</button><button id="restart" class="secondary" hidden>Atualizar revisão</button></div>
 <p id="empty" class="muted" hidden></p>
 </section>
@@ -124,7 +125,7 @@
   <span id="graph-page" class="muted"></span>
   <button id="graph-next" type="button" class="secondary">Próximas</button>
 </div>
-<div data-owner-only class="graph-legend" aria-label="Legenda de confiança">
+<div data-study-only class="graph-legend" aria-label="Legenda de confiança">
   <span class="muted">Confiança</span>
   <span class="graph-key" data-level="0">—</span><span class="graph-key" data-level="1">1</span><span class="graph-key" data-level="2">2</span><span class="graph-key" data-level="3">3</span><span class="graph-key" data-level="4">4</span><span class="graph-key" data-level="5">5</span>
   <span class="muted graph-legend-note">Tamanho: importância · Contorno: interesse</span>
@@ -171,7 +172,7 @@
 <p><a href="https://docs.python.org/3/reference/lexical_analysis.html" target="_blank" rel="noopener noreferrer">Análise léxica oficial</a> · <a href="https://docs.python.org/3/library/tokenize.html" target="_blank" rel="noopener noreferrer">Módulo tokenize</a></p>
 </section>
 </section>
-<section data-owner-only id="matrix" hidden>
+<section data-study-only id="matrix" hidden>
 <h2>Knowledge Matrix</h2>
 <p class="muted">Importância × confiança, com filtro por interesse pessoal. Escolha uma célula para consultar seus conceitos.</p>
 <div class="filter"><label for="matrix-category">Categoria</label><select id="matrix-category"><option value="">Todas</option></select></div>
@@ -182,7 +183,7 @@
 <p class="muted">Importância × (6 − confiança). Somente conceitos com as duas classificações recebem índice.</p>
 <div id="matrix-ranking"></div>
 </section>
-<section data-owner-only id="evolution" hidden>
+<section data-study-only id="evolution" hidden>
 <h2>Evolução do conhecimento</h2>
 <div id="evolution-summary" class="evolution-summary"></div>
 <h3>Revisões por semana</h3>
@@ -228,6 +229,15 @@
 </section>
 <footer>
 <p>Lexicon</p>
+<details id="guest-panel" class="admin-access" data-reader-only hidden>
+<summary>Meu progresso local</summary>
+<p class="muted">O progresso é separado por workspace e salvo neste navegador. Exporte uma cópia antes de limpar os dados do navegador ou usar outro dispositivo.</p>
+<p id="guest-status" class="muted" role="status" aria-live="polite"></p>
+<button type="button" id="guest-export" class="secondary">Exportar progresso</button>
+<label for="guest-file">Importar progresso deste workspace</label>
+<input type="file" id="guest-file" accept="application/json,.json">
+<button type="button" id="guest-import" class="secondary">Importar progresso</button>
+</details>
 <details id="admin-access" class="admin-access" data-reader-only>
 <summary>Acesso administrativo</summary>
 <form id="otp-request">
