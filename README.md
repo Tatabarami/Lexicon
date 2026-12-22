@@ -1,6 +1,6 @@
 # Lexicon — Learning Pythonics: A Relational Approach
 
-Versão 8.2 — leitura pública sem cadastro, acesso administrativo por código
+Versão 8.2.1 — leitura pública sem cadastro, acesso administrativo por código
 temporário (OTP), sem senha. Preserva o tema, o acervo e o armazenamento da 8.0.
 
 ## Atualização
@@ -55,6 +55,14 @@ Os arquivos estáticos do GitHub Pages são públicos por natureza. Os dados
 privados do Supabase permanecem protegidos pelas regras RLS. A cópia local do
 proprietário permanece no navegador após logout; pessoas com acesso físico ao
 mesmo perfil podem inspecioná-la. Use um perfil próprio.
+
+## Identidade visual — Minimalismo editorial
+
+Paleta marfim/bege claro (#F5F0E6), marrom-avermelhado (#613B31) e verde-musgo
+(#53613D). Tipografia Tahoma, hierarquia de títulos, linhas finas, uma coluna
+de leitura e índice compacto; busca em destaque. Filtros administrativos
+distribuídos em duas colunas quando há espaço e em uma no celular. A atualização
+visual não muda os scripts, a estrutura dos dados ou as permissões.
 
 ## Índice alfabético e leitura
 
