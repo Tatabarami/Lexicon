@@ -4,42 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'self'">
-<link rel="stylesheet" href="style.css?v=11-alpha1.3">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://gonyshbafxtjjargilcx.supabase.co; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'self'">
+<link rel="stylesheet" href="style.css?v=11-beta1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="auth.js?v=11-beta1" defer></script>
 <script src="graph.js?v=10.0" defer></script>
 <script src="learning.js?v=10.0" defer></script>
 <script src="comparisons.js?v=10.1" defer></script>
 <script src="representations.js?v=10.2" defer></script>
 <script src="taxonomy-seed.js" defer></script>
 <script src="taxonomy.js" defer></script>
-<script src="workspaces.js?v=11-alpha1.3" defer></script>
-<script src="script.js?v=11-alpha1.3" defer></script>
+<script src="workspaces.js?v=11-beta1" defer></script>
+<script src="script.js?v=11-beta1" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
 <header>
 <details id="workspace-picker" class="workspace-picker">
-  <summary id="workspace-toggle"><span class="workspace-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span><span class="sr-only">Workspace atual: </span><span id="workspace-current-name">Workspaces</span><span class="workspace-chevron" aria-hidden="true">⌄</span></summary>
+  <summary id="workspace-toggle"><span class="workspace-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span><span id="workspace-current-name">Workspace</span><span class="workspace-chevron" aria-hidden="true">⌄</span></summary>
   <div id="workspace-list" class="workspace-options" role="group" aria-label="Selecionar workspace"></div>
 </details>
 <h1>Lexicon<span>.</span></h1><p>Relational Knowledge System - A Tailored Approach</p>
 </header>
-<div class="account-bar" data-owner-only><div><strong id="account-role"></strong> · <span id="account-email"></span></div><button type="button" class="textbutton" id="account-logout">Sair</button></div>
-<details class="cloud-panel" id="cloud-panel" data-owner-only>
-<summary>Minha conta e sincronização</summary>
-<p id="cloud-status" class="muted" role="status" aria-live="polite">Iniciando…</p>
-<div id="cloud-account"><div class="cloud-actions"><button id="cloud-sync-now" type="button" class="secondary">Sincronizar agora</button></div></div>
-<div id="cloud-conflict" hidden>
-  <p><strong>Duas versões diferentes.</strong> Exporte ambas antes de escolher qual manter.</p>
-  <div class="cloud-actions">
-    <button id="cloud-local-copy" type="button" class="secondary">Exportar versão local</button>
-    <button id="cloud-remote-copy" type="button" class="secondary">Exportar versão da nuvem</button>
-    <button id="cloud-use-local" type="button" class="secondary">Manter dados locais</button>
-    <button id="cloud-use-remote" type="button" class="secondary">Usar dados da nuvem</button>
-  </div>
-</div>
-<button id="cloud-recovery" type="button" class="textbutton">Exportar cópias de recuperação</button>
-<p class="muted cloud-note">Seus dados locais permanecem neste navegador mesmo após sair. Não use um navegador compartilhado.</p>
+<div class="account-bar" data-auth-only><div><strong id="account-role"></strong> · <span id="account-email"></span></div><button type="button" class="textbutton" id="account-logout">Sair</button></div>
+<details class="cloud-panel" id="cloud-panel" data-auth-only>
+<summary>Minha conta e dados na nuvem</summary>
+<p id="cloud-status" class="muted" role="status" aria-live="polite">Consultando dados…</p>
+<p class="muted">Consulta protegida. Para preservar seu progresso, a edição e a sincronização de alterações ainda não estão disponíveis nesta versão.</p>
+<button id="snapshot-export" type="button" class="secondary" disabled>Exportar cópia original da nuvem</button>
+<button id="snapshot-reload" type="button" class="textbutton">Consultar novamente</button>
 </details>
 <nav aria-label="Modo" id="navigation" hidden>
 <button type="button" data-mode="dictionary" aria-pressed="true">Dicionário</button>
@@ -49,7 +42,7 @@
 <button type="button" data-mode="graph" aria-pressed="false">Knowledge Graph</button>
 <button type="button" data-mode="matrix" data-owner-only aria-pressed="false">Knowledge Matrix</button>
 <button type="button" data-mode="evolution" data-owner-only aria-pressed="false">Evolução</button>
-<button type="button" data-mode="manage" data-owner-only aria-pressed="false">Gerenciar</button>
+<button type="button" data-mode="manage" data-owner-only hidden aria-pressed="false">Gerenciar</button>
 </nav>
 <p id="notice" role="status" hidden></p>
 <section id="dictionary" hidden>
@@ -70,11 +63,11 @@
 <label class="check-line"><input type="checkbox" id="selected-only"> Mostrar somente classificados</label>
 <label class="check-line"><input type="checkbox" id="archive-view"> Consultar acervo anterior <span id="archive-count"></span></label></div>
 </div>
-<p data-owner-only id="archive-note" class="muted" hidden>Os conceitos do acervo não aparecem nos flashcards. Clique em Reativar para adicioná-los ao dicionário ativo, mantendo os dados registrados anteriormente.</p>
+<p data-owner-only id="archive-note" class="muted" hidden>Os conceitos do acervo não aparecem nos flashcards. Este acervo está disponível para consulta.</p>
 <div id="results"></div>
 </section>
 <section id="flashcards" hidden>
-<p data-owner-only class="muted">Os conceitos ativos com qualquer nível de importância entram automaticamente aqui. Remova a classificação para retirá-los dos flashcards. Nos modos Relacional e Diferencial, use pares curados com ao menos um conceito que atende aos filtros.</p>
+<p data-owner-only class="muted">Os conceitos ativos com qualquer nível de importância entram automaticamente aqui. As classificações salvas são exibidas para conferência. Nos modos Relacional e Diferencial, use pares curados com ao menos um conceito que atende aos filtros.</p>
 <div class="filter"><label for="study-category">Categoria</label><select id="study-category"><option value="">Todas</option></select></div>
 <div data-owner-only class="filter"><label for="study-importance">Importância</label><select id="study-importance"><option value="">Todas as classificações</option><option value="5">Prioridade</option><option value="4">Necessário</option><option value="3">Importante</option><option value="2">Útil</option><option value="1">Curioso</option></select></div>
 <div data-owner-only class="filter"><label for="study-interest">Interesse pessoal</label><select id="study-interest"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1 · Muito baixo</option><option value="2">2 · Baixo</option><option value="3">3 · Moderado</option><option value="4">4 · Alto</option><option value="5">5 · Muito alto</option></select></div>
@@ -214,8 +207,8 @@
 </div>
 </section>
 <footer>
-<p>Lexicon · Somente leitura — acesso administrativo ainda não integrado.</p>
-<details id="admin-access" class="admin-access" hidden>
+<p>Lexicon</p>
+<details id="admin-access" class="admin-access" data-reader-only>
 <summary>Acesso administrativo</summary>
 <form id="otp-request">
 <label for="admin-email">E-mail</label>

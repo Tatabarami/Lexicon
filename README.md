@@ -1,37 +1,20 @@
-# Lexicon 11.0-alpha.1.3 — workspaces configurados
+# Lexicon 11.0-beta.1 — autenticação e leitura protegida
 
-Esta atualização é da versão isolada que já está instalada na pasta lexicon-workspaces-11 do GitHub. Substitua apenas os arquivos dessa pasta; não substitua os arquivos na raiz do repositório e não execute SQL.
+Instale somente na pasta lexicon-workspaces-11 do GitHub. Não substitua a versão estável da raiz. Não execute SQL.
 
-## Configuração de workspaces
-
-O arquivo workspaces.json é o catálogo dos ambientes publicados. Para criar um ambiente vazio, adicione uma entrada na lista, por exemplo:
-
-    [
-      {"id": "python", "name": "Python", "active": true},
-      {"id": "italiano", "name": "Italiano", "active": true}
-    ]
-
-Edite pelo GitHub, faça commit e aguarde a publicação pelo GitHub Pages.
-O ID é estável, único e formado por letras minúsculas, dígitos e hífens.
-O nome pode ser alterado sem alterar o ID. Defina active como false para ocultar um ambiente. Mantenha o registro python e seus identificadores originais.
-Apenas Python possui acervo nesta etapa. A inclusão dos catálogos e representações de outros workspaces será feita por módulos próprios, em etapa posterior. Visitantes não possuem controles de criação, renomeação, arquivamento ou edição da taxonomia.
+## Mudanças
+- O botão superior tem o rótulo fixo Workspace. O ambiente atual fica destacado dentro da lista.
+- A página abre em Python e não apresenta o filtro redundante de domínio.
+- Acesso administrativo por código enviado ao e-mail, usando a mesma conta Supabase e a função lexicon_is_owner existente. A sessão desta versão tem uma chave própria, separada da versão estável.
+- Após autenticação do proprietário, consulta exclusivamente SELECT da linha lexicon_data filtrada pelo UID. O painel Minha conta e dados na nuvem informa a revisão e os totais de avaliações. A cópia original pode ser exportada sem normalização.
+- O dicionário Python mostra as avaliações, anotações, verbetes editados e acervo arquivado; matriz e evolução podem ser consultadas. A edição e a gravação ficam desativadas deliberadamente. Os ambientes sem catálogo não recebem dados privados do Python.
 
 ## Teste
+1. Abra a versão de workspaces em GitHub Pages. Sem login, confira a consulta pública.
+2. No rodapé, abra Acesso administrativo. Solicite um código e informe os 6 a 8 dígitos recebidos. Pode ser necessário autenticar novamente, embora a versão estável esteja conectada.
+3. Abra Minha conta e dados na nuvem. Conferir revisão (comparar com a versão estável; pode ser maior que 31), confiança, importância e interesse.
+4. Exporte a cópia original e guarde-a PRIVADAMENTE. Nunca publique no GitHub esse arquivo, pois contém dados pessoais.
+5. Confirme que os verbetes e suas avaliações coincidem com a versão estável. Se a recuperação falhar, não faça SQL nem altere a versão estável; envie apenas a mensagem apresentada no painel.
+6. Faça logout e confira que as informações privadas não aparecem.
 
-1. Abra a página inicial, que abre diretamente no dicionário de Python, e confira os 200 conceitos, flashcards, comparações, representações e grafo.
-2. Teste um segundo ambiente vazio por configuração e alterne usando o menu discreto no canto superior esquerdo. Ele não deve apresentar conceitos de Python.
-3. Confirme que a versão estável na raiz do GitHub continua permitindo sua autenticação administrativa.
-
-Para teste local, descompacte a pasta em Downloads e execute:
-
-    cd ~/Downloads/lexicon-workspaces-11
-    python3 -m http.server 8765 --bind 127.0.0.1
-
-Abra http://127.0.0.1:8765. Encerre com Control+C.
-
-O seletor fecha ao escolher um workspace, clicar fora ou pressionar Escape. O filtro de domínio redundante foi retirado, preservando a lista de categorias e o escopo isolado de cada workspace.
-
-## Segurança e integração
-
-Esta versão ainda usa exclusivamente o catálogo público. Não inclui auth.js, sync.js ou archived-concepts.json, não acessa armazenamento privado nem conecta ao Supabase. A versão estável é independente. Nenhum dado pessoal nem SQL foi alterado.
-A próxima etapa consiste em integrar o acesso administrativo e a persistência com backup, mantendo IDs e dados legados e verificando as permissões antes de promover esta versão.
+Nenhuma alteração à tabela lexicon_data, às políticas RLS, à chave de aprendizado anterior ou à estrutura SQL. O módulo de sincronização com escrita não foi incluído. A versão estável continua sendo o lugar para editar. O próximo passo, após conferir a cópia, é reintroduzir edição e sincronização com proteção de revisão e escopo por workspace.

@@ -37,7 +37,7 @@ async function verifyRole(){
   if(verified.error||!verified.data.user)throw new Error("Sessão inválida. Solicite um novo código.");
   const role=await client.rpc("lexicon_is_owner");
   if(role.error||typeof role.data!=="boolean")throw new Error("Não foi possível verificar a permissão de administração. Confira o SQL de segurança no Supabase.");
-  return role.data?Object.freeze({role:"owner",user:verified.data.user}):reader;
+  return role.data&&verified.data.user.id==="7e2ef3a8-4ada-4632-a70e-ced046059007"?Object.freeze({role:"owner",user:verified.data.user}):reader;
 }
 function activate(access){
   granted=access;
@@ -117,7 +117,7 @@ if(!window.supabase||typeof window.supabase.createClient!=="function"){
   lock(false);activate(reader);return;
 }
 try{
-  client=window.supabase.createClient(PROJECT_URL,PUBLISHABLE_KEY,{auth:{detectSessionInUrl:false}});
+  client=window.supabase.createClient(PROJECT_URL,PUBLISHABLE_KEY,{auth:{detectSessionInUrl:false,storageKey:"lexicon-workspaces-auth-v1"}});
   client.auth.onAuthStateChange((_event,session)=>{
     if(granted.role==="owner"&&(!session||session.user.id!==granted.user.id)){
       $("workspace").hidden=true;

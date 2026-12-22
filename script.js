@@ -1,4 +1,4 @@
-/* Lexicon — prévia isolada 11.0-alpha.1.3; workspaces autônomos. */
+/* Lexicon — prévia isolada 11.0-beta.1; workspaces autônomos. */
 (function () {
 "use strict";
 
@@ -6,6 +6,8 @@
 const localStorage = Object.freeze({getItem:()=>null,setItem:()=>{throw Error("Modo de prévia sem persistência.");}});
 const KEY = "lexicon-preview-no-storage";
 let workspaceConfig=null,registry=null,workspaceId="";
+let originalSnapshot=null,privateSnapshot=null;
+const CAN_WRITE=false;
 const DAY = 86400000;
 const L = window.LexiconLearning;
 const C = window.LexiconComparisons;
@@ -34,7 +36,7 @@ let revealed = false;
 let mode = "dictionary";
 let activeLetter = "";
 let matrixCell = [4, 1];
-let local = {
+const blankLocal=()=>({
   overrides: [],
   progress: Object.create(null),
   selected: [],
@@ -42,7 +44,8 @@ let local = {
   importance: Object.create(null),
   interest: Object.create(null),
   learning:L.blank()
-};
+});
+let local=blankLocal();
 
 function note(message) {
   let notice = $("notice");
@@ -100,30 +103,7 @@ function readLocal() {
   }
 }
 
-function persist() {
-  if(!ownerMode)return false;
-  try {
-    const next = JSON.stringify(local);
-    if (localReadIssue || localStorage.getItem(KEY) !== lastLocalWrite) {
-      // Keep unsaved edits separately rather than overwriting another tab or damaged data.
-      const key = "lexicon-tab-recovery-v1";
-      const old = JSON.parse(localStorage.getItem(key) || "[]");
-      old.unshift({savedAt:new Date().toISOString(), reason:"Alterações locais não sobrescritas", state:cloudState()});
-      localStorage.setItem(key,JSON.stringify(old.slice(0,3)));
-      note("Dados locais divergentes ou inválidos. As novas alterações foram guardadas separadamente. Exporte um backup e recarregue antes de continuar.");
-      if (cloud && cloud.pause) cloud.pause();
-      return false;
-    }
-    localStorage.setItem(KEY, next);
-    lastLocalWrite = next;
-    if (cloud) cloud.changed();
-    return true;
-  } catch (error) {
-    console.warn("[Lexicon] Falha ao salvar.", error);
-    note("O armazenamento local falhou. Exporte um backup antes de sair.");
-    return false;
-  }
-}
+function persist(){return false;}
 function validate(array) {
   if(!Array.isArray(array)) throw Error("Esperava uma lista de conceitos.");
   const ids=new Set();
@@ -152,7 +132,7 @@ function validateConfidence(value){
 }
 function confidenceFor(id){return owns(local.confidence,id)?local.confidence[id]:0;}
 function setConfidence(id,level){
-  if(!ownerMode)return;
+  if(!ownerMode||!CAN_WRITE)return;
   if(!conceptById.has(id)||!Number.isInteger(level)||level<0||level>5)return;
   const previous=confidenceFor(id);if(previous===level)return;
   if(level===0)delete local.confidence[id];else local.confidence[id]=level;
@@ -174,7 +154,7 @@ function confidenceControl(c,onChange){
   }
   for(let level=0;level<=5;level++){
     const b=el("button",level===0?"—":String(level),"confidence-button");
-    b.type="button";b.dataset.level=String(level);b.title=CONFIDENCE_LABELS[level];b.setAttribute("aria-label",level===0?"Remover avaliação":level+" — "+CONFIDENCE_LABELS[level]);
+    b.type="button";b.disabled=!CAN_WRITE;b.dataset.level=String(level);b.title=CONFIDENCE_LABELS[level];b.setAttribute("aria-label",level===0?"Remover avaliação":level+" — "+CONFIDENCE_LABELS[level]);
     b.addEventListener("click",()=>{setConfidence(c.id,level);refresh();if(onChange)onChange();});
     options.push(b);group.append(b);
   }
@@ -183,7 +163,7 @@ function confidenceControl(c,onChange){
 const IMPORTANCE_LABELS=["Não classificado","Curioso","Útil","Importante","Necessário","Prioridade"];
 function importanceFor(id){return owns(local.importance,id)?local.importance[id]:0;}
 function setImportance(id,level){
-  if(!ownerMode)return;
+  if(!ownerMode||!CAN_WRITE)return;
   if(!conceptById.has(id)||!Number.isInteger(level)||level<0||level>5)return;
   const previous=importanceFor(id);if(previous===level)return;
   if(level===0)delete local.importance[id];else local.importance[id]=level;
@@ -195,7 +175,7 @@ function importanceControl(c,onChange){
   const row=el("label",undefined,"importance-control");
   const select=el("select");select.setAttribute("aria-label","Importância de "+c.term);
   select.append(...[0,5,4,3,2,1].map(i=>new Option(IMPORTANCE_LABELS[i],String(i))));
-  select.value=String(importanceFor(c.id));
+  select.value=String(importanceFor(c.id));select.disabled=!CAN_WRITE;
   select.addEventListener("change",()=>{setImportance(c.id,Number(select.value));if(onChange)onChange();});
   row.append(el("span","Importância"),select);return row;
 }
@@ -206,9 +186,9 @@ function interestControl(c,onChange){
   const select=el("select");
   select.setAttribute("aria-label","Interesse pessoal em "+c.term);
   select.append(...[0,1,2,3,4,5].map(i=>new Option(i===0?INTEREST_LABELS[i]:i+" · "+INTEREST_LABELS[i],String(i))));
-  select.value=String(interestFor(c.id));
+  select.value=String(interestFor(c.id));select.disabled=!CAN_WRITE;
   select.addEventListener("change",()=>{
-    if(!ownerMode)return;
+    if(!ownerMode||!CAN_WRITE)return;
     const value=Number(select.value);
     if(!conceptById.has(c.id)||!Number.isInteger(value)||value<0||value>5)return;
     const previous=interestFor(c.id);if(previous===value)return;
@@ -271,6 +251,10 @@ function mergeConcepts() {
   if(workspaceId)loadWorkspaceConcepts();
 }
 function loadWorkspaceConcepts(){
+  ownerMode=workspaceId==="python"&&privateSnapshot!==null;
+  document.body.dataset.privateView=String(ownerMode);
+  local=ownerMode?privateSnapshot:blankLocal();
+  if(ownerMode){loadPrivatePython();return;}
   concepts=registry.listConcepts(workspaceId).sort((a,b)=>collator.compare(a.term,b.term));
   archived=[];
   conceptById=new Map(concepts.map(c=>[c.id,c]));
@@ -279,6 +263,26 @@ function loadWorkspaceConcepts(){
       ...c.related.map(id=>conceptById.get(id)?.term||"")].join(" "))
   ]));
   activeIds=new Set(concepts.map(c=>c.id));updateCategories();
+}
+function loadPrivatePython() {
+  const archiveIds=new Set(archiveBase.map(c=>c.id));
+  const baseIds=new Set(base.map(c=>c.id));
+  const map=new Map(archiveBase.map(c=>[c.id,c]));
+  base.forEach(c=>map.set(c.id,c));
+  local.overrides.forEach(c=>map.set(c.id,withPublicDefaults(c,map.get(c.id))));
+  const all=Array.from(map.values()).sort((a,b)=>collator.compare(a.term,b.term));
+  // The curated collection is always 200 public terms, plus personal concepts
+  // with new IDs and archived concepts the owner explicitly reactivates.
+  concepts=all.filter(c=>baseIds.has(c.id)||!archiveIds.has(c.id)||c.reactivated===true);
+  activeIds=new Set(concepts.map(c=>c.id));
+  archived=all.filter(c=>!activeIds.has(c.id));
+  conceptById=new Map(all.map(c=>[c.id,c]));
+  searchIndex=new Map(all.map(c=>[
+    c.id,norm([c.term,c.definition,c.deepDefinition,c.referenceDefinition,c.example,c.category,
+      ...c.related.map(id=>{const related=conceptById.get(id);return related?related.term:"";})
+    ].join(" "))
+  ]));
+  updateCategories();
 }
 function renderWorkspaceMenu(){
   const root=$("workspace-list");
@@ -302,7 +306,7 @@ function openWorkspace(id){
   if(!registry.active(id))return;
   workspaceId=id;activeLetter="";comparePair=[];representationFocus="";queue=[];position=0;revealed=false;
   $("navigation").hidden=false;
-  $("workspace-current-name").textContent=registry.name(id);
+  $("workspace-toggle").setAttribute("aria-label","Workspace — atual: "+registry.name(id));
   for(const field of ["search","category","study-category","representation-search","representation-concept","compare-a","compare-b","recall-answer"])$(field).value="";
   $("study-format").value="definition";$("graph-filter").value="all";$("compare-mode").value="guided";$("compare-kind").value="";
   $("representation-heading-title").textContent=id==="python"?"Representações em código-fonte":"Representações";
@@ -319,10 +323,10 @@ function bindWorkspaces(){
 }
 function switchToAllIfOutside(ids){
   // Concept navigation never crosses a workspace boundary.
-  return !!workspaceId&&ids.every(id=>registry.owns(workspaceId,id));
+  return !!workspaceId&&ids.every(id=>ownerMode?conceptById.has(id):registry.owns(workspaceId,id));
 }
 function reactivate(c){
-  if(!ownerMode)return;
+  if(!ownerMode||!CAN_WRITE)return;
   if(activeIds.has(c.id))return;
   local.overrides=local.overrides.filter(x=>x.id!==c.id).concat({...c,reactivated:true});
   mergeConcepts();
@@ -337,6 +341,7 @@ function button(text,action,cls="textbutton"){
 }
 function selectMode(next) {
   if(!workspaceId)return;
+  if(next==="manage"&&!CAN_WRITE)return;
   if(!ownerMode&&next!=="dictionary"&&next!=="flashcards"&&next!=="graph"&&next!=="compare"&&next!=="representations")return;
   mode=next;
   for(const id of ["dictionary","flashcards","graph","compare","representations","matrix","evolution","manage"])$(id).hidden=id!==next;
@@ -415,8 +420,8 @@ function renderDictionary(focusLetter=false){
     const head=el("div",undefined,"entry-header");
     const title=el("h2",c.term);
     const actions=el("div",undefined,"entry-actions");
-    if(ownerMode&&!activeIds.has(c.id))actions.append(button("Reativar",()=>reactivate(c)));
-    if(ownerMode)actions.append(button("Editar",()=>openEditor(c)));
+    if(CAN_WRITE&&ownerMode&&!activeIds.has(c.id))actions.append(button("Reativar",()=>reactivate(c)));
+    if(CAN_WRITE&&ownerMode)actions.append(button("Editar",()=>openEditor(c)));
     if(window.LexiconRepresentations?.get(c.id)&&activeIds.has(c.id))actions.append(button("Ver código",()=>openRepresentation(c.id)));
     head.append(title,actions);
     article.append(head,el("p",readableDefinition(c.definition)||"Definição pendente",c.definition?"":"pending"));
@@ -455,12 +460,12 @@ function personalNote(c){
     history.hidden=!rows.length;
   }
   const save=button("Registrar compreensão",()=>{
-    if(!ownerMode)return;
+    if(!ownerMode||!CAN_WRITE)return;
     const value=field.value.trim();if(value.length>4000){status.textContent="Limite de 4.000 caracteres.";return;}
     if(value===L.latest(local.learning,c.id)){status.textContent="Nenhuma alteração para registrar.";return;}
     if(L.addNote(local.learning,c.id,value)){const ok=persist();status.textContent=ok?"Formulação salva.":"Não foi possível confirmar o salvamento. Exporte um backup.";showHistory();}
   },"secondary");
-  root.append(field,save,status,history);showHistory();return root;
+  field.readOnly=!CAN_WRITE;root.append(field);if(CAN_WRITE)root.append(save,status);root.append(history);showHistory();return root;
 }
 // Public, immutable example corpus. No change to private storage or sync.
 let representationFocus="";
@@ -744,12 +749,12 @@ function renderCard(){
   $("card").setAttribute("aria-expanded",String(!!c&&revealed));
   $("card").setAttribute("aria-controls","card-layers");
   $("card-layers").hidden=!c||!revealed;$("card-layers").replaceChildren();
-  if(c&&revealed){const layers=definitionLayers(c,true);if(layers)$("card-layers").append(layers);if(ownerMode&&(!c.definition||!c.deepDefinition||!c.referenceDefinition))$("card-layers").append(button("Editar explicações",()=>openEditor(c)));const items=c.related.map(id=>conceptById.get(id)).filter(Boolean);if(items.length){const row=el("div",undefined,"related");row.append(el("span","Conceitos relacionados:","muted"));for(const item of items)row.append(button(item.term,()=>showConcept(item.id)));$("card-layers").append(row);}}
+  if(c&&revealed){const layers=definitionLayers(c,true);if(layers)$("card-layers").append(layers);if(CAN_WRITE&&ownerMode&&(!c.definition||!c.deepDefinition||!c.referenceDefinition))$("card-layers").append(button("Editar explicações",()=>openEditor(c)));const items=c.related.map(id=>conceptById.get(id)).filter(Boolean);if(items.length){const row=el("div",undefined,"related");row.append(el("span","Conceitos relacionados:","muted"));for(const item of items)row.append(button(item.term,()=>showConcept(item.id)));$("card-layers").append(row);}}
   $("card-importance").hidden=!c||!ownerMode;$("card-importance").replaceChildren();if(c&&ownerMode)$("card-importance").append(importanceControl(c,()=>cardRatingChanged(c)));
   $("card-interest").hidden=!c||!ownerMode;$("card-interest").replaceChildren();if(c&&ownerMode)$("card-interest").append(interestControl(c,()=>cardRatingChanged(c)));
   $("card-confidence").hidden=!c||!ownerMode;$("card-confidence").replaceChildren();
   if(c&&ownerMode)$("card-confidence").append(confidenceControl(c,()=>cardRatingChanged(c)));
-  $("grades").hidden=!ownerMode||!c||!revealed||(!c.definition&&!c.comparison);
+  $("grades").hidden=!CAN_WRITE||!ownerMode||!c||!revealed||(!c.definition&&!c.comparison);
   $("prev").disabled=!c||position===0;$("next").disabled=!c||position===queue.length-1;
   $("shuffle").disabled=queue.length<2;
   $("progress").textContent=c?`${position+1} de ${queue.length}`:"0 cartões";
@@ -778,7 +783,7 @@ function renderCard(){
 }
 function move(delta){const next=position+delta;if(next>=0&&next<queue.length){position=next;revealed=false;resetRecall();renderCard();}}
 function grade(value){
-  if(!ownerMode||!Object.hasOwn(L.GRADE,value))return;
+  if(!ownerMode||!CAN_WRITE||!Object.hasOwn(L.GRADE,value))return;
   const c=queue[position];if(!c||!revealed||(!c.definition&&!c.comparison))return;
   const interval=delayFor(value,reviewId(c));
   local.progress[reviewId(c)]={interval,due:Date.now()+interval*DAY};
@@ -798,14 +803,14 @@ function clearEditor(){
   $("editor").reset();$("edit-id").value="";$("save").textContent="Adicionar conceito";relationOptions();
 }
 function openEditor(c){
-  if(!ownerMode)return;
+  if(!ownerMode||!CAN_WRITE)return;
   selectMode("manage");$("edit-id").value=c.id;$("term").value=c.term;$("definition").value=c.definition;$("deep-definition").value=c.deepDefinition;$("reference-definition").value=c.referenceDefinition;$("deep-source").value=c.deepSource;$("reference-source").value=c.referenceSource;$("example").value=c.example;$("edit-category").value=c.category;
   relationOptions(c.related,c.id);$("save").textContent="Salvar alterações";$("term").focus();
 }
 function nextId(term){const root=slug(term);let id=root,i=2;while(conceptById.has(id))id=root+"-"+i++;return id;}
 function saveEditor(event){
   event.preventDefault();
-  if(!ownerMode)return;
+  if(!ownerMode||!CAN_WRITE)return;
   const term=$("term").value.trim(),definition=$("definition").value.trim(),category=$("edit-category").value.trim();
   if(!term||!category){note("Preencha termo e categoria.");return;}
   const id=$("edit-id").value||nextId(term);
@@ -820,7 +825,7 @@ function download(name,object){
   const a=el("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function importFile(){
-  if(!ownerMode)return;
+  if(!ownerMode||!CAN_WRITE)return;
   const file=$("import-file").files[0];if(!file){note("Selecione um arquivo JSON.");return;}
   try{
     const parsed=JSON.parse(await file.text());
@@ -920,7 +925,7 @@ function bindEvents() {
   document.querySelectorAll("[data-grade]").forEach(b => b.addEventListener("click", () => {
     try { grade(b.dataset.grade); } catch (error) { reportError(error); }
   }));
-  if(!ownerMode)return;
+  if(!ownerMode||!CAN_WRITE)return;
   on("editor", "submit", saveEditor);
   on("cancel-edit", "click", clearEditor);
   on("export-concepts", "click", () => download("concepts.json", concepts));
@@ -955,27 +960,6 @@ function validateCloudState(value) {
     learning:L.validate(value.learning)
   };
 }
-function applyCloudState(value) {
-  const next = validateCloudState(value);
-  // Preserve the existing storage key and commit locally before changing the UI.
-  if (localReadIssue || localStorage.getItem(KEY) !== lastLocalWrite) {
-    throw Error("Dados locais divergentes. Exporte um backup e recarregue antes de receber a nuvem.");
-  }
-  const raw = JSON.stringify(next);
-  localStorage.setItem(KEY, raw);
-  lastLocalWrite = raw;
-  local = next;
-  mergeConcepts();
-  if (mode === "dictionary") renderDictionary();
-  else if (mode === "flashcards") resetQueue();
-  else if (mode === "matrix") renderMatrix();
-  else if (mode === "graph"&&graph) graph.render();
-  else if (mode === "compare") renderCompare();
-  else if (mode === "representations") renderRepresentations();
-  else if (mode === "evolution") renderEvolution();
-  // Do not reset a form the user might be editing.
-  stats();
-}
 function backupCloudState(value) {
   const data = validateCloudState(value);
   const merged = new Map(archiveBase.map(c => [c.id,c]));
@@ -992,10 +976,9 @@ async function init() {
   if (missing.length) {
     throw new Error("O index.html não corresponde a esta versão do script.js. Atualize os dois arquivos. Elementos ausentes: " + missing.join(", "));
   }
-  const access=Object.freeze({role:"reader",user:null});
+  const access=window.LexiconAccess?await window.LexiconAccess.ready:{role:"reader",user:null};
   ownerMode=false;
-  if(ownerMode)readLocal();
-  else {$("study-mode").value="all";$("study-order").value="manual";}
+  $("study-mode").value="all";$("study-order").value="manual";
   try {
     const response = await fetch("./concepts.json", {cache: "no-cache"});
     if (!response.ok) throw new Error("HTTP " + response.status);
@@ -1006,7 +989,7 @@ async function init() {
       ? "Abra o site pelo GitHub Pages ou por um servidor local; o navegador pode bloquear JSON local."
       : "Não foi possível carregar concepts.json: " + error.message + ". Verifique o arquivo no GitHub.");
   }
-  if(ownerMode)try {
+  if(access.role==="owner")try {
     const response=await fetch("./archived-concepts.json",{cache:"no-cache"});
     if(!response.ok)throw Error("HTTP "+response.status);
     archiveBase=validate(await response.json());
@@ -1014,39 +997,47 @@ async function init() {
     console.warn("[Lexicon] Acervo anterior indisponível.",error);
     note("Não foi possível carregar o acervo anterior. O dicionário ativo continua disponível; suas avaliações não foram apagadas.");
   }
+  if(access.role==="owner"){
+    $("snapshot-reload").addEventListener("click",()=>location.reload());
+    $("snapshot-export").addEventListener("click",()=>{if(originalSnapshot)download("lexicon-copia-nuvem-rev-"+originalSnapshot.revision+".json",originalSnapshot);});
+    try{
+      const controller=new AbortController();
+      const deadline=setTimeout(()=>controller.abort(),10000);
+      let result;
+      try{result=await window.LexiconAccess.client.from("lexicon_data").select("data,schema_version,revision,updated_at").eq("user_id",access.user.id).abortSignal(controller.signal).maybeSingle();}
+      finally{clearTimeout(deadline);}
+      if(result.error)throw result.error;
+      if(!result.data)throw Error("Nenhum registro encontrado na conta.");
+      const row=result.data;
+      originalSnapshot=JSON.parse(JSON.stringify(row));
+      $("snapshot-export").disabled=false;
+      if(Number(row.schema_version)!==3||!Number.isSafeInteger(Number(row.revision))||Number(row.revision)<0)throw Error("Formato de dados não esperado. Exporte a cópia antes da migração.");
+      if(!row.data||!["confidence","importance","interest","learning","overrides","progress","selected"].every(k=>owns(row.data,k)))throw Error("Registro incompleto. Exporte a cópia antes da migração.");
+      privateSnapshot=validateCloudState(row.data);
+      $("cloud-status").textContent="Dados recuperados · revisão "+row.revision+" · "+Object.keys(privateSnapshot.confidence).length+" avaliações de confiança · "+Object.keys(privateSnapshot.importance).length+" classificações de importância · "+Object.keys(privateSnapshot.interest).length+" avaliações de interesse.";
+    }catch(error){
+      privateSnapshot=null;
+      $("cloud-status").textContent="Não foi possível exibir os dados pessoais: "+(error.message||"consulta indisponível");
+    }
+  }
   const configResponse=await fetch("./workspaces.json",{cache:"no-cache"});
   if(!configResponse.ok)throw Error("workspaces.json: HTTP "+configResponse.status);
   workspaceConfig=await configResponse.json();
   mergeConcepts();
-  if(ownerMode)clearEditor();
   bindEvents();
   bindWorkspaces();
   if(window.LexiconGraph)graph=window.LexiconGraph.mount({
     getConcepts:()=>concepts, isOwner:()=>ownerMode,
     getConfidence:confidenceFor, getImportance:importanceFor, getInterest:interestFor,
     openConcept:showConcept, openComparison,
-    getAnnotation:(from,to)=>ownerMode?local.learning.types[from+"|"+to]?.type:undefined,
-    setAnnotation:(from,to,type)=>{
-      if(!ownerMode||!Object.hasOwn(L.TYPES,type)||!conceptById.get(from)?.related.includes(to))return;
-      local.learning.types[from+"|"+to]={type,at:Date.now()};
-      persist();
-    }
+    getAnnotation:(from,to)=>ownerMode?local.learning.types[from+"|"+to]?.type:undefined
   });
   renderWorkspaceMenu();
   const initialWorkspace=registry.active("python")?"python":registry.list().find(w=>!w.archived)?.id;
   if(initialWorkspace)openWorkspace(initialWorkspace);
   else note("Nenhum workspace disponível.");
   $("workspace").hidden=false;
-  if (ownerMode && window.LexiconSync) {
-    cloud = window.LexiconSync.start({
-      owner:true, ownerId:access.user.id, get:cloudState, validate:validateCloudState, apply:applyCloudState,
-      healthy:()=>!localReadIssue && localStorage.getItem(KEY) === lastLocalWrite,
-      backup:backupCloudState, download,
-      export:(data,name)=>download(name,backupCloudState(data))
-    });
-  } else if (ownerMode && $("cloud-status")) {
-    $("cloud-status").textContent = "Módulo da nuvem ausente. O Lexicon continua em modo local.";
-  }
+
 }
 
 function start() {
