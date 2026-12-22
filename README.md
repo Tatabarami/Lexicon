@@ -1,6 +1,6 @@
 # Lexicon — Learning Pythonics: A Relational Approach
 
-Versão 9.0 — leitura pública sem cadastro, acesso administrativo por código
+Versão 10.0 — leitura pública sem cadastro, acesso administrativo por código
 temporário (OTP), sem senha. Preserva o tema, o acervo e o armazenamento da 8.0.
 
 ## Atualização
@@ -56,32 +56,66 @@ privados do Supabase permanecem protegidos pelas regras RLS. A cópia local do
 proprietário permanece no navegador após logout; pessoas com acesso físico ao
 mesmo perfil podem inspecioná-la. Use um perfil próprio.
 
-## Knowledge Graph (versão experimental)
+## Versão 10.0 — aprendizagem integrada
 
-Nova aba pública para explorar os conceitos ativos. Selecione o conceito
-central ou clique em um nó; o mapa reúne relações já existentes que saem do
-conceito ou apontam para ele. São apresentados até oito vizinhos por página,
-para manter legibilidade, com a lista completa de conexões abaixo.
-Cada conexão identificada pela direção A → B representa um vínculo registrado,
-não uma afirmação de causalidade. Linhas verdes e etiquetas semânticas indicam
-relações anotadas; linhas neutras indicam associações ainda sem classificação.
-O filtro permite acompanhar as duas categorias separadamente. Uma primeira
-seleção de 27 vínculos dirigidos foi anotada com base na documentação oficial.
-As demais relações permanecem sem tipo, para evitar inferências arbitrárias.
-Essas anotações são editoriais e estáticas em graph.js nesta versão; a edição
-sincronizada dos tipos pelo administrador será implementada numa etapa posterior.
+- Knowledge Graph: explore relações direcionadas existentes, com filtros
+  semânticos e edição privada de tipo de relação. O modelo editorial inicial
+  de 27 relações continua disponível aos leitores. Escolher "Sem classificação"
+  substitui uma anotação editorial apenas na cópia pessoal. A árvore de
+  pré-requisitos segue explicitamente A pressupõe B (até quatro níveis e
+  30 nós por visualização) e sinaliza ciclos. Relações existentes podem ser
+  adicionadas/editadas no Gerenciar. A lista completa acompanha o mapa.
+- Minha compreensão: formulações privadas por conceito, com histórico de
+  versões e salvamento explícito. Não é um quarto nível publicado; os três
+  níveis públicos permanecem como estavam. Dados de visitantes nunca contêm
+  essas notas. Apagar o texto atual registra uma revisão vazia, sem apagar
+  o histórico anterior.
+- Comparar: escolha dois conceitos. Veja suas definições e exemplos lado a
+  lado, camadas de explicação e relações cadastradas. Não são inventadas
+  distinções/afirmações novas a partir de uma associação genérica.
+- Flashcards: modalidades definição, inversa, relacional, diferencial,
+  aplicada, inferencial e explicativa. Escreva uma tentativa opcional antes
+  de revelar; o rascunho temporário não é armazenado. As modalidades abertas
+  fornecem definições e material de comparação para autoavaliação, não
+  correção automática ou geração de respostas por IA. As três camadas
+  continuam disponíveis, assim como os filtros e critérios de inclusão.
+- Revisão adaptativa: opção de ordem de estudo usa importância, confiança,
+  interesse, desempenho autoavaliado nas últimas cinco revisões, tempo
+  decorrido e atraso. Os intervalos existentes e as notas novamente/difícil/
+  lembrei continuam válidos. O algoritmo é uma heurística transparente,
+  experimental, não uma medida validada de competência.
+- Evolução: totais, recuperação autoavaliada, revisões por semana (últimas 12
+  semanas com registros), domínio subjetivo (confiança 5 na coleção ativa
+  atual), comparação confiança versus recuperação e histórico de mudanças.
+  Não existem dados retroativos detalhados anteriores à versão 10: o histórico
+  começa com sua primeira avaliação nesta versão.
 
-No modo administrador, a cor e número do nó refletem confiança, seu diâmetro
-reflete importância e a espessura da borda reflete interesse pessoal. Visitantes
-veem nós neutros, sem os dados pessoais. O botão de abrir verbete preserva o
-índice alfabético e leva ao conceito escolhido. O mapa pode rolar na horizontal
-em telas pequenas; a lista textual oferece a alternativa completa de navegação.
-Não há nova tabela, migração SQL nem alteração de esquema. Os dados e o acesso
-administrativo existentes foram preservados. Atualize index.html, style.css,
-script.js, graph.js e README.md em um único commit; graph.js é o único arquivo novo.
-As verificações simuladas incluíram navegação, filtro semântico, acesso de
-leitor e administrador e preservação dos controles anteriores. A renderização
-e a integração em produção ainda precisam de conferência.
+## Migração segura para a versão 10.0
+
+1. Antes de instalar, entre no Lexicon atual, aguarde Sincronizado e exporte
+   um backup completo. Feche todas as abas antigas em todos os dispositivos.
+2. Atualize em um único commit index.html, style.css, script.js, sync.js,
+   graph.js, learning.js e README.md. learning.js é o novo módulo. Não apague
+   os arquivos já existentes, não reinstale o banco nem altere a autenticação.
+3. Entre com sua conta administrativa, aguarde Sincronizado e confirme que os
+   dados anteriores permanecem. Só depois teste novas notas e revisões.
+4. Os dados pessoais continuam na mesma linha lexicon_data e na mesma chave
+   local. O sincronizador aceita esquemas 1 e 2 anteriores e promove o registro
+   para o esquema 3 com uma atualização condicional de revisão e versão.
+   Campos ausentes de aprendizagem passam a ser coleções vazias, sem alterar
+   as demais informações. A nova versão integra a seção learning ao backup
+   completo; importar backups antigos não apaga essa seção. Exportar conceitos
+   públicos nunca inclui learning. Se houver conflito, exporte as duas cópias,
+   resolva-o explicitamente e preserve os backups de recuperação.
+5. Não use versões anteriores após a migração, pois elas desconhecem os novos
+   campos. Se houver uma restrição no banco impedindo schema_version=3, o
+   sincronizador informará erro e não apagará seus dados. Não continue editando
+   em múltiplos dispositivos nessa condição; envie a mensagem de erro para
+   diagnóstico. Nenhum SQL destrutivo é necessário nesta versão.
+6. Teste em outro perfil que a leitura pública não exibe notas, classificações,
+   histórico ou edições semânticas privadas. A estrutura de RLS permanece
+   inalterada. O envio real dos backups e sincronização requer confirmação após
+   a publicação; testes de migração foram realizados com API simulada.
 
 ## Identidade visual — Minimalismo editorial
 
@@ -173,9 +207,9 @@ progress, selected (histórico), confidence, importance e interest. Não removem
 registros referentes aos IDs arquivados.
 
 O projeto Supabase existente utiliza a tabela public.lexicon_data (uma linha
-por user_id, data JSONB, schema_version=2, revision, updated_at), com RLS para
+por user_id, data JSONB, schema_version=3, revision, updated_at), com RLS para
 SELECT, INSERT e UPDATE exclusivamente pelo titular autenticado, após a execução do SQL da versão 8. A chave pública pode
-estar no cliente; jamais publique a secret key ou service_role. O SQL da versão 8 altera apenas autorização, sem modificar o JSON salvo. O cliente aceita registros schema_version=1, acrescenta interest vazio sem alterar as classificações existentes e atualiza para schema_version=2 com a condição de revisão. Clientes antigos recusam sincronização com esquema 2, evitando a remoção do novo campo. Atualize todas as abas/dispositivos antes de editar. Backups antigos sem interest não limpam a avaliação já cadastrada.
+estar no cliente; jamais publique a secret key ou service_role. O SQL da versão 8 altera apenas autorização, sem modificar o JSON salvo. O cliente aceita registros schema_version=1 ou 2, acrescenta interest e learning vazios quando ausentes e atualiza para schema_version=3 com a condição de revisão e versão. Clientes antigos recusam sincronização com esquema 3, evitando a remoção dos novos campos na nuvem. Atualize todas as abas/dispositivos antes de editar. Backups antigos sem interest ou learning não limpam os registros já cadastrados.
 
 A autenticação é necessária apenas para administração; ao entrar como titular, a nuvem recebe os dados locais existentes
 se ainda não houver registro remoto. Em outro dispositivo, o login recupera

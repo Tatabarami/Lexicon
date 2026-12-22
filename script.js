@@ -1,4 +1,4 @@
-/* Lexicon — versão 9.0
+/* Lexicon — versão 10.0
  * Compatível com o armazenamento das versões 5 e 6.
  * Mantém a chave de armazenamento das versões anteriores.
  */
@@ -7,6 +7,7 @@
 
 const KEY = "lexicon-learning-pythonics-v2";
 const DAY = 86400000;
+const L = window.LexiconLearning;
 const $ = id => document.getElementById(id);
 const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const norm = value => String(value == null ? "" : value)
@@ -38,7 +39,8 @@ let local = {
   selected: [],
   confidence: Object.create(null),
   importance: Object.create(null),
-  interest: Object.create(null)
+  interest: Object.create(null),
+  learning:L.blank()
 };
 
 function note(message) {
@@ -78,7 +80,8 @@ function readLocal() {
     selected: validateSelection,
     confidence: validateConfidence,
     importance: validateConfidence,
-    interest: validateConfidence
+    interest: validateConfidence,
+    learning:L.validate
   };
   const rejected = [];
   Object.keys(validators).forEach(key => {
@@ -150,7 +153,9 @@ function confidenceFor(id){return owns(local.confidence,id)?local.confidence[id]
 function setConfidence(id,level){
   if(!ownerMode)return;
   if(!conceptById.has(id)||!Number.isInteger(level)||level<0||level>5)return;
+  const previous=confidenceFor(id);if(previous===level)return;
   if(level===0)delete local.confidence[id];else local.confidence[id]=level;
+  L.recordRating(local.learning,id,"confidence",level,previous);
   persist();
 }
 function confidenceControl(c,onChange){
@@ -179,7 +184,9 @@ function importanceFor(id){return owns(local.importance,id)?local.importance[id]
 function setImportance(id,level){
   if(!ownerMode)return;
   if(!conceptById.has(id)||!Number.isInteger(level)||level<0||level>5)return;
+  const previous=importanceFor(id);if(previous===level)return;
   if(level===0)delete local.importance[id];else local.importance[id]=level;
+  L.recordRating(local.learning,id,"importance",level,previous);
   persist();
 }
 function needFor(id){const i=importanceFor(id),c=confidenceFor(id);return i&&c?i*(6-c):null;}
@@ -203,7 +210,9 @@ function interestControl(c,onChange){
     if(!ownerMode)return;
     const value=Number(select.value);
     if(!conceptById.has(c.id)||!Number.isInteger(value)||value<0||value>5)return;
+    const previous=interestFor(c.id);if(previous===value)return;
     if(value===0)delete local.interest[c.id];else local.interest[c.id]=value;
+    L.recordRating(local.learning,c.id,"interest",value,previous);
     persist();
     if(onChange)onChange();
   });
@@ -290,13 +299,15 @@ function button(text,action,cls="textbutton"){
   const b=el("button",text,cls);b.type="button";b.addEventListener("click",action);return b;
 }
 function selectMode(next) {
-  if(!ownerMode&&next!=="dictionary"&&next!=="flashcards"&&next!=="graph")return;
+  if(!ownerMode&&next!=="dictionary"&&next!=="flashcards"&&next!=="graph"&&next!=="compare")return;
   mode=next;
-  for(const id of ["dictionary","flashcards","graph","matrix","manage"])$(id).hidden=id!==next;
+  for(const id of ["dictionary","flashcards","graph","compare","matrix","evolution","manage"])$(id).hidden=id!==next;
   document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===next)));
   if(next==="dictionary")renderDictionary();
   if(next==="flashcards")resetQueue();
   if(next==="matrix")renderMatrix();
+  if(next==="compare")renderCompare();
+  if(next==="evolution")renderEvolution();
   if(next==="graph"){if(graph)graph.render();else note("Não foi possível carregar a rede de conhecimento. Confira graph.js.");}
 }
 function showGraph(id){if(!graph)return;graph.focus(id);selectMode("graph");}
@@ -374,6 +385,7 @@ function renderDictionary(focusLetter=false){
     if(ownerMode){
     article.append(importanceControl(c,()=>{updateSelectionCount();if($("importance-filter").value!==""||$("selected-only").checked){renderDictionary();$("importance-filter").focus();}}));
     article.append(interestControl(c,()=>{if($("interest-filter").value!==""){renderDictionary();$("interest-filter").focus();}}));
+    article.append(personalNote(c));
     article.append(confidenceControl(c,()=>{if($("confidence-filter").value!==""){renderDictionary();$("confidence-filter").focus();}}));
     }
     const related=c.related.map(id=>conceptById.get(id)).filter(Boolean);
@@ -387,6 +399,109 @@ function renderDictionary(focusLetter=false){
   }
   if(!matches.length)result.appendChild(el("p",available.length&&!searching&&!activeLetter?"Selecione uma letra ou busque um conceito.":"Nenhum conceito encontrado.","muted"));
   $("results").replaceChildren(result);
+}
+// Private learning records are separate from the public vocabulary.
+function personalNote(c){
+  const root=el("details",undefined,"personal-note");
+  root.append(el("summary","Minha compreensão"));
+  const field=el("textarea");field.rows=4;field.maxLength=4000;field.value=L.latest(local.learning,c.id);field.setAttribute("aria-label","Minha compreensão de "+c.term);
+  const status=el("p",undefined,"muted");status.setAttribute("role","status");
+  const history=el("details",undefined,"note-history");
+  function showHistory(){
+    const rows=[...(local.learning.notes[c.id]||[])].sort((a,b)=>b.at-a.at);
+    history.replaceChildren(el("summary","Histórico de formulações ("+rows.length+")"));
+    for(const r of rows){const record=el("div",undefined,"note-version");record.append(el("small",new Date(r.at).toLocaleString("pt-BR"),"muted"),el("p",r.text||"(Formulação removida)"));history.append(record);}
+    history.hidden=!rows.length;
+  }
+  const save=button("Registrar compreensão",()=>{
+    if(!ownerMode)return;
+    const value=field.value.trim();if(value.length>4000){status.textContent="Limite de 4.000 caracteres.";return;}
+    if(value===L.latest(local.learning,c.id)){status.textContent="Nenhuma alteração para registrar.";return;}
+    if(L.addNote(local.learning,c.id,value)){const ok=persist();status.textContent=ok?"Formulação salva.":"Não foi possível confirmar o salvamento. Exporte um backup.";showHistory();}
+  },"secondary");
+  root.append(field,save,status,history);showHistory();return root;
+}
+function openComparison(a,b){comparePair=[a,b];$("compare-a").value="";$("compare-b").value="";selectMode("compare");}
+let comparePair=[];
+function renderCompare(){
+  const a=$("compare-a"),b=$("compare-b"),result=$("compare-result");
+  let x=a.value||comparePair[0]||"parameter",y=b.value||comparePair[1]||"function-argument";
+  a.replaceChildren(...concepts.map(c=>new Option(c.term,c.id)));b.replaceChildren(...concepts.map(c=>new Option(c.term,c.id)));
+  if(!activeIds.has(x))x=concepts[0]?.id||"";if(!activeIds.has(y))y=concepts.find(c=>c.id!==x)?.id||x;
+  a.value=x;b.value=y;comparePair=[x,y];result.replaceChildren();
+  const first=conceptById.get(x),second=conceptById.get(y);if(!first||!second)return;
+  if(x===y){result.append(el("p","Escolha dois conceitos diferentes.","muted"));return;}
+  const row=el("div",undefined,"comparison-grid");
+  for(const c of [first,second]){
+    const box=el("article",undefined,"comparison-item");
+    box.append(el("h2",c.term),el("p",readableDefinition(c.definition)||"Definição pendente."));
+    const layers=definitionLayers(c);if(layers)box.append(layers);
+    if(c.example)box.append(el("p",c.example,"example"));
+    box.append(button("Abrir verbete",()=>showConcept(c.id)));
+    row.append(box);
+  }
+  result.append(row);
+  const links=[];
+  for(const [from,to] of [[first,second],[second,first]]){
+    if(!from.related.includes(to.id))continue;
+    const manual=ownerMode?local.learning.types[from.id+"|"+to.id]?.type:undefined;
+    const type=window.LexiconGraph?.annotation(from.id,to.id,manual)?.type;
+    links.push(from.term+" → "+to.term+" · "+(type?L.TYPES[type]:"Associação não classificada"));
+  }
+  const panel=el("div",undefined,"comparison-distinction");
+  panel.append(el("h3","Relação registrada"));
+  if(links.length)for(const link of links)panel.append(el("p",link));
+  else panel.append(el("p","Ainda não há relação direta cadastrada.","muted"));
+  panel.append(el("p","Compare natureza, função e mecanismo usando as duas definições, sem pressupor que sejam opostas.","muted"));
+  result.append(panel);
+}
+function weekStart(at){const d=new Date(at);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime();}
+function renderEvolution(){
+  if(!ownerMode)return;
+  const state=local.learning,summary=$("evolution-summary"),chart=$("evolution-chart"),cal=$("evolution-calibration"),ratings=$("evolution-ratings");
+  summary.replaceChildren();chart.replaceChildren();cal.replaceChildren();ratings.replaceChildren();
+  const total=state.reviews.length,good=state.reviews.filter(e=>e.grade==="good").length;
+  for(const [value,label] of [[total,"Revisões registradas"],[total?Math.round(good/total*100)+"%":"—","Lembrei (autoavaliação)"],[concepts.filter(c=>confidenceFor(c.id)===5).length,"Confiança 5 atual"],[Object.keys(state.notes).filter(id=>L.latest(state,id)).length,"Compreensões pessoais"]]){
+    const box=el("div");box.append(el("strong",String(value)),el("small",label));summary.append(box);
+  }
+  const groups=new Map();
+  for(const r of state.reviews){const w=weekStart(r.at);if(!groups.has(w))groups.set(w,{good:0,hard:0,again:0});groups.get(w)[r.grade]++;}
+  const weeks=[...groups].sort((a,b)=>a[0]-b[0]).slice(-12);
+  const max=Math.max(1,...weeks.map(([,x])=>x.good+x.hard+x.again));
+  if(!weeks.length)chart.append(el("p","Ainda não há revisões registradas nesta versão. O histórico começa com a primeira avaliação.","muted"));
+  else{
+    for(const [w,x] of weeks){
+      const row=el("div",undefined,"evolution-row"),track=el("div",undefined,"evolution-track");
+      const count=x.good+x.hard+x.again;
+      for(const grade of ["good","hard","again"]){const bar=el("span",undefined,"review-bar "+grade);bar.style.width=(x[grade]/max*100)+"%";bar.title=L.GRADE[grade]+": "+x[grade];track.append(bar);}
+      row.append(el("span",new Date(w).toLocaleDateString("pt-BR"),"muted"),track,el("span",String(count),"muted"));row.setAttribute("aria-label",new Date(w).toLocaleDateString("pt-BR")+": "+x.good+" lembrei, "+x.hard+" difícil, "+x.again+" não lembrei");chart.append(row);
+    }
+    chart.append(el("p","Verde: lembrei · Ocre: difícil · Vermelho: não lembrei","muted"));
+  }
+  const mastery=$("evolution-mastery");mastery.replaceChildren();
+  const changesByWeek=new Map();
+  for(const e of state.ratings){if(e.kind!=="confidence"||!activeIds.has(e.id))continue;const w=weekStart(e.at);changesByWeek.set(w,(changesByWeek.get(w)||0)+(e.level===5?1:0)-(e.previous===5?1:0));}
+  const masterWeeks=[...changesByWeek.keys()].sort((a,b)=>b-a);
+  let mastered=concepts.filter(c=>confidenceFor(c.id)===5).length;
+  const masteryRows=[];
+  for(const w of masterWeeks){masteryRows.push({w,count:mastered});mastered-=changesByWeek.get(w);}
+  if(!masteryRows.length)mastery.append(el("p","A evolução de confiança começará com sua próxima alteração de nível.","muted"));
+  else for(const {w,count} of masteryRows.slice(0,12).reverse()){
+    const row=el("div",undefined,"evolution-row"),track=el("div",undefined,"evolution-track"),bar=el("span",undefined,"review-bar good");
+    bar.style.width=Math.max(0,Math.min(100,count/Math.max(1,concepts.length)*100))+"%";
+    track.append(bar);row.append(el("span",new Date(w).toLocaleDateString("pt-BR"),"muted"),track,el("span",String(count),"muted"));mastery.append(row);
+  }
+  const high=state.reviews.filter(e=>e.confidence>=4),missed=high.filter(e=>e.grade!=="good");
+  cal.append(el("p",high.length?"Das "+high.length+" revisões iniciadas com confiança 4 ou 5, "+missed.length+" foram marcadas como difíceis ou não lembradas.":"Ainda não há revisões com confiança 4 ou 5.","muted"));
+  const gaps=new Map();
+  for(const r of missed)gaps.set(r.id,(gaps.get(r.id)||0)+1);
+  for(const [id,n] of [...gaps].sort((a,b)=>b[1]-a[1]).slice(0,15)){const c=conceptById.get(id);if(c){const row=el("div",undefined,"between");row.append(button(c.term,()=>showConcept(id)),el("span",n+" revisões","muted"));cal.append(row);}}
+  const changes=[...state.ratings].sort((a,b)=>b.at-a.at);
+  if(!changes.length)ratings.append(el("p","As próximas avaliações ficarão registradas aqui.","muted"));
+  else{
+    ratings.append(el("p","Últimas "+Math.min(changes.length,30)+" de "+changes.length+" alterações registradas.","muted"));
+    for(const r of changes.slice(0,30)){const c=conceptById.get(r.id);const row=el("div",undefined,"between rating-history-row");row.append(el("span",(c?c.term:r.id)+" · "+({confidence:"Confiança",importance:"Importância",interest:"Interesse"}[r.kind])+" "+(r.level||"—")),el("small",new Date(r.at).toLocaleString("pt-BR"),"muted"));ratings.append(row);}
+  }
 }
 function currentProgress(id){return owns(local.progress,id)?local.progress[id]:null;}
 function due(c,now=Date.now()){const p=currentProgress(c.id);return !p||p.due<=now;}
@@ -402,7 +517,7 @@ function needOrder(a,b) {
 }
 function applyStudyOrder(list){
   const order=$("study-order").value;
-  if(order==="adaptive")list.sort(needOrder);
+  if(order==="adaptive"){const scores=new Map(list.map(c=>[c.id,L.priority(local.learning,currentProgress(c.id),c.id,importanceFor(c.id),confidenceFor(c.id),interestFor(c.id))]));list.sort((a,b)=>scores.get(b.id)-scores.get(a.id)||collator.compare(a.term,b.term));}
   if(order==="importance")list.sort((a,b)=>importanceFor(b.id)-importanceFor(a.id)||collator.compare(a.term,b.term));
   if(order==="interest")list.sort((a,b)=>interestFor(b.id)-interestFor(a.id)||importanceFor(b.id)-importanceFor(a.id)||collator.compare(a.term,b.term));
   if(order==="confidence")list.sort((a,b)=>(confidenceFor(a.id)||6)-(confidenceFor(b.id)||6)||collator.compare(a.term,b.term));
@@ -461,19 +576,22 @@ function resetQueue(shuffle=false){
   const list=studyConcepts();
   queue=applyStudyOrder(list.filter(c=>$("study-mode").value==="all"||due(c)));
   if(shuffle)for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}
-  position=0;revealed=false;renderCard();
+  position=0;revealed=false;resetRecall();renderCard();
 }
 function cardRatingChanged(c){
   if(!studyConcepts().some(x=>x.id===c.id)){
     queue.splice(position,1);
     position=Math.min(position,Math.max(0,queue.length-1));
-    revealed=false;
+    revealed=false;resetRecall();
     renderCard();
   }else stats();
 }
+function resetRecall(){$("recall-answer").value="";}
+function studyFormat(){return L.MODES[$("study-format").value]?$("study-format").value:"definition";}
 function renderCard(){
   stats();
   const c=queue[position];
+  $("recall-panel").hidden=!c;
   $("card").hidden=!c;$("empty").hidden=!!c;$("restart").hidden=!!c;
   $("card").setAttribute("aria-expanded",String(!!c&&revealed));
   $("card").setAttribute("aria-controls","card-layers");
@@ -488,22 +606,28 @@ function renderCard(){
   $("shuffle").disabled=queue.length<2;
   $("progress").textContent=c?`${position+1} de ${queue.length}`:"0 cartões";
   if(!c){$("empty").textContent=!studyConcepts().length?"Nenhum conceito ativo corresponde a estes filtros. Classifique a importância no Dicionário ou altere os filtros.":$("study-mode").value==="due"?"Sem cartões pendentes nesta seleção. Você pode estudar todos os conceitos ou voltar mais tarde.":"Sem conceitos nesta categoria.";return;}
-  $("face").textContent=revealed?"DEFINIÇÃO":"CONCEITO";
-  $("card-text").textContent=revealed?(readableDefinition(c.definition)||"Definição pendente. Adicione uma definição pela opção Editar no Dicionário."):c.term;
-  $("card-example").textContent=revealed?c.example:"";
-  $("hint").textContent=revealed?"Toque para voltar ao conceito":"Toque para revelar a definição";
+  const formatMode=studyFormat();
+  const prompt=L.prompt(c,formatMode,new Map(concepts.map(item=>[item.id,item])));
+  $("face").textContent=revealed?"RESPOSTA DE REFERÊNCIA":L.MODES[formatMode].toUpperCase();
+  $("card-text").textContent=revealed?prompt.answer:prompt.question;
+  $("card-example").textContent=revealed&&formatMode==="definition"?c.example:"";
+  $("hint").textContent=revealed?"Toque para voltar à pergunta":"Toque para revelar a resposta";
+  if(revealed&&prompt.detail)$("card-layers").prepend(el("p",prompt.detail,"muted"));
+  if(revealed&&prompt.pair)$("card-layers").append(button("Comparar conceitos",()=>openComparison(c.id,prompt.pair.id)));
+  if(revealed&&ownerMode)$("card-layers").append(personalNote(c));
   const format=n=>n+" "+(n===1?"dia":"dias");
   $("hard-delay").textContent=format(delayFor("hard",c.id));
   $("good-delay").textContent=format(delayFor("good",c.id));
 }
-function move(delta){const next=position+delta;if(next>=0&&next<queue.length){position=next;revealed=false;renderCard();}}
+function move(delta){const next=position+delta;if(next>=0&&next<queue.length){position=next;revealed=false;resetRecall();renderCard();}}
 function grade(value){
-  if(!ownerMode)return;
+  if(!ownerMode||!Object.hasOwn(L.GRADE,value))return;
   const c=queue[position];if(!c||!revealed||!c.definition)return;
   const interval=delayFor(value,c.id);
   local.progress[c.id]={interval,due:Date.now()+interval*DAY};
+  L.recordReview(local.learning,c.id,value,studyFormat(),confidenceFor(c.id),importanceFor(c.id),interestFor(c.id));
   persist();
-  queue.splice(position,1);position=Math.min(position,Math.max(0,queue.length-1));revealed=false;renderCard();
+  queue.splice(position,1);position=Math.min(position,Math.max(0,queue.length-1));revealed=false;resetRecall();renderCard();
 }
 function relationOptions(related=[],exclude=""){
   const list=$("relation-options");const fragment=document.createDocumentFragment();
@@ -549,6 +673,7 @@ async function importFile(){
     const confidence=Array.isArray(parsed)||parsed.confidence===undefined?null:validateConfidence(parsed.confidence);
     const importance=Array.isArray(parsed)||parsed.importance===undefined?null:validateConfidence(parsed.importance);
     const interest=Array.isArray(parsed)||parsed.interest===undefined?null:validateConfidence(parsed.interest);
+    const learning=Array.isArray(parsed)||parsed.learning===undefined?null:L.validate(parsed.learning);
     const ids=new Set(incoming.map(c=>c.id));
     if(!confirm(`Importar ${incoming.length} conceitos? Os mesmos IDs serão atualizados neste navegador.`))return;
     local.overrides=local.overrides.filter(c=>!ids.has(c.id)).concat(incoming.map(c=>conceptById.get(c.id)?.reactivated===true?{...c,reactivated:true}:c));
@@ -556,6 +681,7 @@ async function importFile(){
     if(confidence!==null)local.confidence=confidence;
     if(importance!==null)local.importance=importance;
     if(interest!==null)local.interest=interest;
+    if(learning!==null)local.learning=L.merge(local.learning,learning);
     for(const [id,p] of Object.entries(progress)){if(!currentProgress(id)||p.due>=currentProgress(id).due)local.progress[id]=p;}
     mergeConcepts();clearEditor();renderDictionary();stats();$("import-file").value="";
     if(persist())note("Importação concluída. Os dados estão neste navegador.");
@@ -570,7 +696,7 @@ const REQUIRED_IDS = [
   "matrix-category", "matrix-interest", "matrix-table", "matrix-detail", "matrix-ranking",
   "study-category", "study-importance", "study-confidence", "study-interest", "study-order",
   "study-mode", "due-count", "studied-count", "total-count", "card", "empty",
-  "restart", "card-layers", "card-importance", "card-interest", "card-confidence", "grades",
+  "study-format", "recall-panel", "recall-answer", "compare-a", "compare-b", "compare-result", "evolution-summary", "evolution-chart", "evolution-mastery", "evolution-calibration", "evolution-ratings", "restart", "card-layers", "card-importance", "card-interest", "card-confidence", "grades",
   "prev", "next", "shuffle", "progress", "face", "card-text", "card-example",
   "hint", "hard-delay", "good-delay", "relation-options", "editor", "edit-id",
   "save", "term", "definition", "deep-definition", "reference-definition",
@@ -621,6 +747,8 @@ function bindEvents() {
     renderDictionary();
     $("search").focus();
   });
+  on("study-format","change",()=>resetQueue());
+  on("compare-a","change",renderCompare);on("compare-b","change",renderCompare);
   on("shuffle", "click", () => resetQueue(true));
   on("restart", "click", () => resetQueue());
   on("card", "click", () => {
@@ -663,7 +791,8 @@ function validateCloudState(value) {
     selected:validateSelection(value.selected),
     confidence:validateConfidence(value.confidence),
     importance:validateConfidence(value.importance),
-    interest:validateConfidence(owns(value,"interest")?value.interest:{})
+    interest:validateConfidence(owns(value,"interest")?value.interest:{}),
+    learning:L.validate(value.learning)
   };
 }
 function applyCloudState(value) {
@@ -681,6 +810,8 @@ function applyCloudState(value) {
   else if (mode === "flashcards") resetQueue();
   else if (mode === "matrix") renderMatrix();
   else if (mode === "graph"&&graph) graph.render();
+  else if (mode === "compare") renderCompare();
+  else if (mode === "evolution") renderEvolution();
   // Do not reset a form the user might be editing.
   stats();
 }
@@ -692,7 +823,7 @@ function backupCloudState(value) {
   return {
     concepts:Array.from(merged.values()).sort((a,b)=>collator.compare(a.term,b.term)),
     progress:data.progress, selected:data.selected,
-    confidence:data.confidence, importance:data.importance, interest:data.interest
+    confidence:data.confidence, importance:data.importance, interest:data.interest, learning:data.learning
   };
 }
 async function init() {
@@ -728,7 +859,13 @@ async function init() {
   if(window.LexiconGraph)graph=window.LexiconGraph.mount({
     getConcepts:()=>concepts, isOwner:()=>ownerMode,
     getConfidence:confidenceFor, getImportance:importanceFor, getInterest:interestFor,
-    openConcept:showConcept
+    openConcept:showConcept, openComparison,
+    getAnnotation:(from,to)=>ownerMode?local.learning.types[from+"|"+to]?.type:undefined,
+    setAnnotation:(from,to,type)=>{
+      if(!ownerMode||!Object.hasOwn(L.TYPES,type)||!conceptById.get(from)?.related.includes(to))return;
+      local.learning.types[from+"|"+to]={type,at:Date.now()};
+      persist();
+    }
   });
   selectMode("dictionary");
   $("workspace").hidden=false;

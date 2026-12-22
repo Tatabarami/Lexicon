@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon — Learning Pythonics</title>
-<link rel="stylesheet" href="style.css?v=9.0">
+<link rel="stylesheet" href="style.css?v=10.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="auth.js?v=8.1.1" defer></script>
-<script src="sync.js?v=8.1" defer></script>
-<script src="graph.js?v=9.0" defer></script>
-<script src="script.js?v=9.0" defer></script>
+<script src="sync.js?v=10.0" defer></script>
+<script src="graph.js?v=10.0" defer></script>
+<script src="learning.js?v=10.0" defer></script>
+<script src="script.js?v=10.0" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -34,8 +35,10 @@
 <nav aria-label="Modo" id="navigation">
 <button type="button" data-mode="dictionary" aria-pressed="true">Dicionário</button>
 <button type="button" data-mode="flashcards" aria-pressed="false">Flashcards</button>
+<button type="button" data-mode="compare" aria-pressed="false">Comparar</button>
 <button type="button" data-mode="graph" aria-pressed="false">Knowledge Graph</button>
 <button type="button" data-mode="matrix" data-owner-only aria-pressed="false">Knowledge Matrix</button>
+<button type="button" data-mode="evolution" data-owner-only aria-pressed="false">Evolução</button>
 <button type="button" data-mode="manage" data-owner-only aria-pressed="false">Gerenciar</button>
 </nav>
 <p id="notice" role="status" hidden></p>
@@ -66,11 +69,13 @@
 <div data-owner-only class="filter"><label for="study-importance">Importância</label><select id="study-importance"><option value="">Todas as classificações</option><option value="5">Prioridade</option><option value="4">Necessário</option><option value="3">Importante</option><option value="2">Útil</option><option value="1">Curioso</option></select></div>
 <div data-owner-only class="filter"><label for="study-interest">Interesse pessoal</label><select id="study-interest"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1 · Muito baixo</option><option value="2">2 · Baixo</option><option value="3">3 · Moderado</option><option value="4">4 · Alto</option><option value="5">5 · Muito alto</option></select></div>
 <div data-owner-only class="filter"><label for="study-confidence">Confiança</label><select id="study-confidence"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
-<div data-owner-only class="filter"><label for="study-order">Ordem</label><select id="study-order"><option value="manual">Alfabética</option><option value="importance" selected>Importância</option><option value="confidence">Menor confiança</option><option value="interest">Maior interesse pessoal</option><option value="adaptive">Necessidade de estudo</option></select></div>
+<div data-owner-only class="filter"><label for="study-order">Ordem</label><select id="study-order"><option value="manual">Alfabética</option><option value="importance" selected>Importância</option><option value="confidence">Menor confiança</option><option value="interest">Maior interesse pessoal</option><option value="adaptive">Revisão adaptativa</option></select></div>
 <div class="study-summary" data-owner-only><div><strong id="due-count">0</strong><small>Para revisar</small></div><div><strong id="studied-count">0</strong><small>Já estudados</small></div><div><strong id="total-count">0</strong><small>Classificados</small></div></div>
 <div class="between"><label data-owner-only for="study-mode" class="sr-only">Modo de estudo</label><select data-owner-only id="study-mode"><option value="due">Revisão programada</option><option value="all" selected>Todos os classificados</option></select><button id="shuffle" class="secondary">Embaralhar</button></div>
+<div class="filter"><label for="study-format">Modalidade</label><select id="study-format"><option value="definition">Definição</option><option value="inverse">Inversa</option><option value="relational">Relacional</option><option value="differential">Diferencial</option><option value="applied">Aplicada</option><option value="inferential">Inferencial</option><option value="explanatory">Explicativa</option></select></div>
 <p class="muted" id="progress" aria-live="polite"></p>
 <button type="button" class="flashcard" id="card"><span id="face" class="eyebrow"></span><span id="card-text"></span><span id="card-example" class="muted"></span><span id="hint" class="hint"></span></button>
+<div id="recall-panel" class="recall-panel" hidden><label for="recall-answer">Minha tentativa (opcional, não é salva)</label><textarea id="recall-answer" rows="3" maxlength="4000" placeholder="Formule sua resposta antes de revelar…"></textarea></div>
 <div id="card-layers" hidden></div>
 <div data-owner-only id="card-importance" hidden></div>
 <div data-owner-only id="card-interest" hidden></div>
@@ -84,7 +89,7 @@
   <label for="graph-focus">Conceito central</label>
   <select id="graph-focus"></select>
   <label for="graph-filter">Relações</label>
-  <select id="graph-filter"><option value="all">Todas</option><option value="typed">Somente classificadas semanticamente</option><option value="generic">Ainda não classificadas</option></select>
+  <select id="graph-filter"><option value="all">Todas</option><option value="typed">Somente classificadas semanticamente</option><option value="generic">Ainda não classificadas</option><option value="prerequisite">Pré-requisitos</option></select>
 </div>
 <p id="graph-summary" class="muted" aria-live="polite"></p>
 <div class="graph-scroll" id="graph-scroll" tabindex="0" aria-label="Mapa de relações, rolável">
@@ -101,8 +106,13 @@
   <span class="muted graph-legend-note">Tamanho: importância · Contorno: interesse</span>
 </div>
 <div id="graph-detail" class="graph-detail"></div>
+<div id="graph-prereqs"></div>
 <h2 class="graph-list-heading">Conexões do conceito</h2>
 <div id="graph-connections"></div>
+</section>
+<section id="compare" hidden>
+<div class="compare-selectors"><label for="compare-a">Conceito A</label><label for="compare-b">Conceito B</label><select id="compare-a"></select><select id="compare-b"></select></div>
+<div id="compare-result"></div>
 </section>
 <section data-owner-only id="matrix" hidden>
 <h2>Knowledge Matrix</h2>
@@ -114,6 +124,18 @@
 <h2>Necessidade de estudo</h2>
 <p class="muted">Importância × (6 − confiança). Somente conceitos com as duas classificações recebem índice.</p>
 <div id="matrix-ranking"></div>
+</section>
+<section data-owner-only id="evolution" hidden>
+<h2>Evolução do conhecimento</h2>
+<div id="evolution-summary" class="evolution-summary"></div>
+<h3>Revisões por semana</h3>
+<div id="evolution-chart"></div>
+<h3>Conceitos com confiança 5 por semana</h3>
+<p class="muted">Coleção ativa atual; histórico a partir desta versão.</p><div id="evolution-mastery"></div>
+<h3>Confiança × recuperação</h3>
+<div id="evolution-calibration"></div>
+<h3>Histórico de classificações</h3>
+<div id="evolution-ratings"></div>
 </section>
 <section data-owner-only id="manage" hidden>
 <h2>Editar conceitos</h2><p class="muted">As alterações são guardadas no navegador e sincronizadas com sua conta quando conectado.</p>

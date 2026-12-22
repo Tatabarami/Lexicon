@@ -1,11 +1,11 @@
-/* Lexicon Cloud — synchronization protocol v2.
+/* Lexicon Cloud — synchronization protocol v3.
  * The publishable key is intentionally public. Database RLS controls access.
  */
 (function () {
 "use strict";
 const META_KEY = "lexicon-cloud-sync-v1";
 const RECOVERY_KEY = "lexicon-cloud-recovery-v1";
-const SCHEMA = 2;
+const SCHEMA = 3;
 const $ = id => document.getElementById(id);
 
 // Normalize the order of JSON object keys, and treat selections and overrides
@@ -22,6 +22,7 @@ function canonical(value) {
 function fingerprint(state) {
   const normalized = Object.assign({}, state, {
     interest: state.interest || {},
+    learning: state.learning || {notes:{},types:{},reviews:[],ratings:[]},
     selected: [...state.selected].sort(),
     overrides: [...state.overrides].sort((a,b) => a.id.localeCompare(b.id))
   });
@@ -30,7 +31,9 @@ function fingerprint(state) {
 function empty(state) {
   return !state.overrides.length && !state.selected.length &&
     !Object.keys(state.progress).length && !Object.keys(state.confidence).length &&
-    !Object.keys(state.importance).length && !Object.keys(state.interest || {}).length;
+    !Object.keys(state.importance).length && !Object.keys(state.interest || {}).length &&
+    !Object.keys(state.learning?.notes||{}).length && !Object.keys(state.learning?.types||{}).length &&
+    !state.learning?.reviews?.length && !state.learning?.ratings?.length;
 }
 function readMeta() {
   try {
@@ -112,7 +115,7 @@ function start(bridge) {
       .select("data,schema_version,revision,updated_at").eq("user_id",id).maybeSingle();
     if (error) throw error;
     if (!data) return null;
-    if (![1,SCHEMA].includes(Number(data.schema_version)) || !validRevision(data.revision)) {
+    if (![1,2,SCHEMA].includes(Number(data.schema_version)) || !validRevision(data.revision)) {
       throw new Error("Versão da nuvem incompatível. Atualize o Lexicon antes de continuar.");
     }
     return {...data, data:bridge.validate(data.data)};
