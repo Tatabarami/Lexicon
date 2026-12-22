@@ -1,4 +1,4 @@
-/* Lexicon — prévia isolada 11.0-beta.2; workspaces autônomos. */
+/* Lexicon — prévia isolada 11.0-beta.2.1; workspaces autônomos. */
 (function () {
 "use strict";
 
@@ -407,6 +407,7 @@ function renderDictionary(focusLetter=false){
   }
   if(!matches.length)result.appendChild(el("p",available.length&&!searching&&!activeLetter?"Selecione uma letra ou busque um conceito.":"Nenhum conceito encontrado.","muted"));
   $("results").replaceChildren(result);
+  if($("notice").textContent.startsWith("Lexicon: Spread syntax requires"))note("");
 }
 // Private learning records are separate from the public vocabulary.
 function personalNote(c){
@@ -416,7 +417,7 @@ function personalNote(c){
   const status=el("p",undefined,"muted");status.setAttribute("role","status");
   const history=el("details",undefined,"note-history");
   function showHistory(){
-    const rows=[...(local.learning.notes[c.id]||[])].sort((a,b)=>b.at-a.at);
+    const rows=[...L.notesFor(local.learning,c.id)].sort((a,b)=>b.at-a.at);
     history.replaceChildren(el("summary","Histórico de formulações ("+rows.length+")"));
     for(const r of rows){const record=el("div",undefined,"note-version");record.append(el("small",new Date(r.at).toLocaleString("pt-BR"),"muted"),el("p",r.text||"(Formulação removida)"));history.append(record);}
     history.hidden=!rows.length;
@@ -992,7 +993,7 @@ async function init() {
         },
         onSaved:r=>{originalSnapshot=r;$("previous-export").disabled=false;}
       });
-      privateSnapshot=cloud.initial();
+      privateSnapshot=validateCloudState(cloud.initial());
       $("sync-now").disabled=!cloud.ready();$("draft-export").disabled=false;
       $("draft-discard").hidden=cloud.ready();
       $("previous-export").disabled=!cloud.previous();

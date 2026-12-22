@@ -1,4 +1,4 @@
-# Lexicon 11.0-beta.2 — edição e sincronização de Python
+# Lexicon 11.0-beta.2.1 — edição e sincronização de Python
 
 Instale apenas na pasta lexicon-workspaces-11 do GitHub. Não substitua a raiz estável nem execute SQL.
 
@@ -24,3 +24,6 @@ Apenas o workspace python pode gravar o registro legado do proprietário em lexi
 A chave local de rascunhos é exclusiva desta versão e do proprietário. Dados locais da versão estável não são alterados nem importados automaticamente. Antes de cada envio, é preservada uma cópia da revisão anterior no navegador; também é possível exportar o rascunho e a cópia da nuvem. Os rascunhos contêm informações pessoais: não publique tais arquivos no GitHub e evite navegador compartilhado.
 
 Os demais workspaces continuam vazios e independentes, sem permissão de gravação até receberem seus próprios catálogos e persistência particularizada. Não há nova tabela relacional neste lançamento. Confirme a sincronização real antes de usar esta versão como principal.
+
+## Correção 2.1
+O verbete Constructor usa um identificador válido que também existe no protótipo dos objetos JavaScript. A revalidação do estado e a leitura exclusiva de propriedades próprias impedem que a interface confunda essa propriedade herdada com uma lista de anotações. Nenhum conceito, ID, dado armazenado ou regra de sincronização mudou.

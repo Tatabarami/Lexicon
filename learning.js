@@ -45,10 +45,22 @@ function merge(a,b){
   return out;
 }
 function stamp(){return{at:Date.now(),eventId:globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)};}
-function addNote(state,id,text){const rows=state.notes[id]||(state.notes[id]=[]);if(rows.at(-1)?.text===text)return false;rows.push({...stamp(),text});return true;}
+// IDs such as "constructor" must never resolve to inherited object properties.
+function notesFor(state,id){
+  const notes=state?.notes;
+  return notes&&has(notes,id)&&Array.isArray(notes[id])?notes[id]:[];
+}
+function addNote(state,id,text){
+  if(!idOk(id))return false;
+  if(!has(state.notes,id))Object.defineProperty(state.notes,id,{value:[],enumerable:true,writable:true,configurable:true});
+  const rows=state.notes[id];
+  if(!Array.isArray(rows))throw Error("Histórico de definição pessoal inválido.");
+  if(rows.at(-1)?.text===text)return false;
+  rows.push({...stamp(),text});return true;
+}
 function recordRating(state,id,kind,level,previous){state.ratings.push({...stamp(),id,kind,level,previous});}
 function recordReview(state,id,grade,mode,confidence,importance,interest){state.reviews.push({...stamp(),id,grade,mode,confidence,importance,interest});}
-function latest(state,id){return [...(state.notes[id]||[])].sort((a,b)=>a.at-b.at||a.eventId.localeCompare(b.eventId)).at(-1)?.text||"";}
+function latest(state,id){return [...notesFor(state,id)].sort((a,b)=>a.at-b.at||a.eventId.localeCompare(b.eventId)).at(-1)?.text||"";}
 function priority(state,progress,id,importance,confidence,interest,now=Date.now()){
   const days=86400000, records=state.reviews.filter(e=>e.id===id).sort((a,b)=>b.at-a.at).slice(0,5);
   const weakness=records.length?records.reduce((n,e)=>n+({again:1,hard:.5,good:0}[e.grade]),0)/records.length:.5;
@@ -74,5 +86,5 @@ function prompt(c,mode,map){
     default:return{question:term,answer:def,detail:"",pair:null};
   }
 }
-window.LexiconLearning=Object.freeze({MODES,TYPES,GRADE,blank,validate,merge,addNote,latest,recordRating,recordReview,priority,prompt});
+window.LexiconLearning=Object.freeze({MODES,TYPES,GRADE,blank,validate,merge,addNote,latest,notesFor,recordRating,recordReview,priority,prompt});
 })();
