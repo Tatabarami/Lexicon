@@ -1,0 +1,556 @@
+/* Lexicon — versão 5.1
+ * Compatível com index.html e concepts.json da versão 5.
+ * Mantém a chave de armazenamento das versões anteriores.
+ */
+(function () {
+"use strict";
+
+const KEY = "lexicon-learning-pythonics-v2";
+const DAY = 86400000;
+const $ = id => document.getElementById(id);
+const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const norm = value => String(value == null ? "" : value)
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const slug = value => norm(value).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "conceito";
+const collator = new Intl.Collator("pt-BR", {sensitivity: "base"});
+
+let base = [];
+let concepts = [];
+let conceptById = new Map();
+let searchIndex = new Map();
+let queue = [];
+let position = 0;
+let revealed = false;
+let mode = "dictionary";
+let matrixCell = [4, 1];
+let local = {
+  overrides: [],
+  progress: Object.create(null),
+  selected: [],
+  confidence: Object.create(null),
+  importance: Object.create(null)
+};
+
+function note(message) {
+  let notice = $("notice");
+  if (!notice) {
+    notice = document.createElement("p");
+    notice.id = "notice";
+    notice.setAttribute("role", "status");
+    (document.querySelector("main") || document.body).prepend(notice);
+  }
+  notice.textContent = message;
+  notice.hidden = !message;
+}
+
+function reportError(error) {
+  console.error("[Lexicon]", error);
+  note("Lexicon: " + (error && error.message ? error.message : String(error)));
+}
+
+// Read each part independently so a damaged rating does not discard
+// selections, definitions or review history.
+function readLocal() {
+  let value;
+  try {
+    value = JSON.parse(localStorage.getItem(KEY) || "null");
+  } catch (error) {
+    console.warn("[Lexicon] Armazenamento indisponível.", error);
+    note("Não foi possível ler os dados locais. Seus arquivos exportados continuam válidos.");
+    return;
+  }
+  if (!value || typeof value !== "object") return;
+  const validators = {
+    overrides: validate,
+    progress: validateProgress,
+    selected: validateSelection,
+    confidence: validateConfidence,
+    importance: validateConfidence
+  };
+  const rejected = [];
+  Object.keys(validators).forEach(key => {
+    if (!owns(value, key)) return;
+    try {
+      local[key] = validators[key](value[key]);
+    } catch (error) {
+      rejected.push(key);
+      console.warn("[Lexicon] Dados locais inválidos:", key, error);
+    }
+  });
+  if (rejected.length) {
+    note("Alguns dados locais não puderam ser restaurados. Verifique seu backup antes de alterar os conceitos.");
+  }
+}
+
+function persist() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(local));
+    return true;
+  } catch (error) {
+    console.warn("[Lexicon] Falha ao salvar.", error);
+    note("O armazenamento local falhou. Exporte um backup antes de sair.");
+    return false;
+  }
+}
+function validate(array) {
+  if(!Array.isArray(array)) throw Error("Esperava uma lista de conceitos.");
+  const ids=new Set();
+  return array.map(c=>{
+    if(!c || typeof c.term!=="string" || !c.term.trim() || typeof c.definition!=="string") throw Error("Todo conceito precisa de termo e de um campo de definição (que pode ficar vazio).");
+    const id=typeof c.id==="string" && /^[a-z0-9-]+$/.test(c.id) ? c.id : slug(c.term);
+    if(ids.has(id)) throw Error("ID duplicado: "+id);
+    ids.add(id);
+    return {id,term:c.term.trim(),definition:c.definition.trim(),deepDefinition:typeof c.deepDefinition==="string"?c.deepDefinition.trim():"",referenceDefinition:typeof c.referenceDefinition==="string"?c.referenceDefinition.trim():"",deepSource:safeSource(c.deepSource),referenceSource:safeSource(c.referenceSource),example:typeof c.example==="string"?c.example:"",category:typeof c.category==="string"&&c.category.trim()?c.category.trim():"Geral",related:Array.isArray(c.related)?[...new Set(c.related.filter(x=>typeof x==="string"&&x!==id))]:[]};
+  });
+}
+function safeSource(value){
+  if(typeof value!=="string"||!value.trim())return "";
+  try{const url=new URL(value);return ["https:","http:"].includes(url.protocol)?url.href:"";}catch{return "";}
+}
+function validateSelection(value){
+  if(!Array.isArray(value))throw Error("Seleção inválida.");
+  return [...new Set(value.filter(id=>typeof id==="string"&&/^[a-z0-9-]+$/.test(id)))];
+}
+const CONFIDENCE_LABELS=["Não avaliado","Desconheço","Reconheço","Compreendo parcialmente","Consigo explicar","Domino o conceito"];
+function validateConfidence(value){
+  if(!value || typeof value!=="object" || Array.isArray(value))throw Error("Confiança inválida.");
+  const out=Object.create(null);
+  for(const [id,level] of Object.entries(value))if(/^[a-z0-9-]+$/.test(id)&&Number.isInteger(level)&&level>=1&&level<=5)out[id]=level;
+  return out;
+}
+function confidenceFor(id){return owns(local.confidence,id)?local.confidence[id]:0;}
+function setConfidence(id,level){
+  if(!concepts.some(c=>c.id===id)||!Number.isInteger(level)||level<0||level>5)return;
+  if(level===0)delete local.confidence[id];else local.confidence[id]=level;
+  persist();
+}
+function confidenceControl(c,onChange){
+  const wrap=el("div",undefined,"confidence");
+  const label=el("span",undefined,"confidence-label");
+  label.setAttribute("aria-live","polite");
+  const group=el("div",undefined,"confidence-buttons");
+  group.setAttribute("role","group");
+  group.setAttribute("aria-label","Confiança em "+c.term);
+  const options=[];
+  function refresh(){
+    const level=confidenceFor(c.id);
+    label.textContent=level?"Confiança: "+level+" · "+CONFIDENCE_LABELS[level]:"Confiança: não avaliado";
+    options.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===level)));
+  }
+  for(let level=0;level<=5;level++){
+    const b=el("button",level===0?"—":String(level),"confidence-button");
+    b.type="button";b.dataset.level=String(level);b.title=CONFIDENCE_LABELS[level];b.setAttribute("aria-label",level===0?"Remover avaliação":level+" — "+CONFIDENCE_LABELS[level]);
+    b.addEventListener("click",()=>{setConfidence(c.id,level);refresh();if(onChange)onChange();});
+    options.push(b);group.append(b);
+  }
+  wrap.append(label,group);refresh();return wrap;
+}
+const IMPORTANCE_LABELS=["Não classificado","Curioso","Útil","Importante","Necessário","Prioridade"];
+function importanceFor(id){return owns(local.importance,id)?local.importance[id]:0;}
+function setImportance(id,level){
+  if(!concepts.some(c=>c.id===id)||!Number.isInteger(level)||level<0||level>5)return;
+  if(level===0)delete local.importance[id];else local.importance[id]=level;
+  persist();
+}
+function needFor(id){const i=importanceFor(id),c=confidenceFor(id);return i&&c?i*(6-c):null;}
+function importanceControl(c,onChange){
+  const row=el("label",undefined,"importance-control");
+  const select=el("select");select.setAttribute("aria-label","Importância de "+c.term);
+  select.append(...[0,5,4,3,2,1].map(i=>new Option(IMPORTANCE_LABELS[i],String(i))));
+  select.value=String(importanceFor(c.id));
+  select.addEventListener("change",()=>{setImportance(c.id,Number(select.value));if(onChange)onChange();});
+  row.append(el("span","Importância"),select);return row;
+}
+function sourceLine(url){
+  if(!url)return null;
+  const p=el("small",undefined,"definition-source");
+  const a=el("a","Consultar fonte");a.href=url;a.target="_blank";a.rel="noopener noreferrer";p.append(a);return p;
+}
+function definitionLayers(c){
+  if(!c.deepDefinition&&!c.referenceDefinition&&!c.deepSource&&!c.referenceSource)return null;
+  const level2=el("details",undefined,"definition-layer");
+  level2.append(el("summary","Aprofundar explicação"),el("p",c.deepDefinition||"Explicação aprofundada ainda não cadastrada."));
+  const source2=sourceLine(c.deepSource);if(source2)level2.append(source2);
+  if(c.referenceDefinition||c.referenceSource){
+    const level3=el("details",undefined,"definition-layer");
+    level3.append(el("summary","Desdobrar referência pormenorizada"),el("p",c.referenceDefinition||"Consulte a referência original.","reference-copy"));
+    const source3=sourceLine(c.referenceSource);if(source3)level3.append(source3);
+    level2.append(level3);
+  }
+  return level2;
+}
+function validateProgress(value){
+  if(!value || typeof value!=="object" || Array.isArray(value))throw Error("Progresso inválido.");
+  const out=Object.create(null);
+  for(const [id,p] of Object.entries(value)) if(/^[a-z0-9-]+$/.test(id)&&p&&Number.isFinite(p.due)&&p.due>=0&&Number.isFinite(p.interval)&&p.interval>=0&&p.interval<=365)out[id]={due:p.due,interval:p.interval};
+  return out;
+}
+function mergeConcepts() {
+  const map=new Map(base.map(c=>[c.id,c]));
+  local.overrides.forEach(c=>map.set(c.id,c));
+  concepts = Array.from(map.values()).sort((a,b)=>collator.compare(a.term,b.term));
+  conceptById = new Map(concepts.map(c => [c.id, c]));
+  searchIndex = new Map(concepts.map(c => [
+    c.id,
+    norm([c.term, c.definition, c.deepDefinition, c.referenceDefinition, c.example, c.category,
+      ...c.related.map(id => { const related = conceptById.get(id); return related ? related.term : ""; })
+    ].join(" "))
+  ]));
+  for(const id of ["category","study-category","matrix-category"]){
+    const el=$(id), current=el.value;
+    el.replaceChildren(new Option("Todas",""), ...[...new Set(concepts.map(c=>c.category))].sort(collator.compare).map(c=>new Option(c,c)));
+    el.value=[...el.options].some(o=>o.value===current)?current:"";
+  }
+}
+function el(tag,text,cls){
+  const node=document.createElement(tag); if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;
+}
+function button(text,action,cls="textbutton"){
+  const b=el("button",text,cls);b.type="button";b.addEventListener("click",action);return b;
+}
+function selectMode(next) {
+  mode=next;
+  for(const id of ["dictionary","flashcards","matrix","manage"])$(id).hidden=id!==next;
+  document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===next)));
+  if(next==="dictionary")renderDictionary();
+  if(next==="flashcards")resetQueue();
+  if(next==="matrix")renderMatrix();
+}
+function showConcept(id) {
+  $("category").value="";$("search").value="";$("selected-only").checked=false;$("confidence-filter").value="";$("importance-filter").value="";
+  selectMode("dictionary");
+  const entry=document.getElementById("entry-"+id);
+  if(entry){entry.scrollIntoView({block:"start"});entry.focus({preventScroll:true});}
+}
+function dictionaryMatches() {
+  const terms = norm($("search").value.trim()).split(/\s+/).filter(Boolean);
+  const category = $("category").value;
+  const confidence = $("confidence-filter").value;
+  const importance = $("importance-filter").value;
+  const selectedOnly = $("selected-only").checked;
+  const selected = new Set(local.selected);
+  return concepts.filter(c =>
+    (!category || c.category === category) &&
+    (!selectedOnly || selected.has(c.id)) &&
+    (confidence === "" || confidenceFor(c.id) === Number(confidence)) &&
+    (importance === "" || importanceFor(c.id) === Number(importance)) &&
+    terms.every(term => searchIndex.get(c.id).includes(term))
+  );
+}
+function updateSelectionCount(){
+  const count=concepts.filter(c=>local.selected.includes(c.id)).length;
+  $("selected-count").textContent=count+" selecionado"+(count===1?"":"s");
+  stats();
+}
+function setSelection(ids,checked){
+  const next=new Set(local.selected);
+  for(const id of ids){if(checked)next.add(id);else next.delete(id);}
+  local.selected=[...next];persist();updateSelectionCount();
+}
+function renderDictionary(){
+  const matches=dictionaryMatches();
+  updateSelectionCount();
+  $("select-visible").disabled=!matches.length; $("unselect-visible").disabled=!matches.length;
+  $("clear").hidden=!$("search").value.trim();
+  $("count").textContent=matches.length===1?"1 conceito":matches.length+" conceitos";
+  const result = document.createDocumentFragment();
+  for(const c of matches){
+    const article=el("article",undefined,"entry");article.id="entry-"+c.id;article.tabIndex=-1;
+    const head=el("div",undefined,"entry-header");
+    const check=el("input");check.type="checkbox";check.checked=local.selected.includes(c.id);
+    check.setAttribute("aria-label","Incluir "+c.term+" nos flashcards");
+    check.addEventListener("change",()=>{setSelection([c.id],check.checked);if($("selected-only").checked)renderDictionary();});
+    const label=el("label",undefined,"check-line");label.append(check,el("span",c.term));
+    const title=el("h2");title.append(label);
+    head.append(title,button("Editar",()=>openEditor(c)));
+    article.append(head,el("p",c.definition||"Definição pendente",c.definition?"":"pending"));
+    const layers=definitionLayers(c);if(layers)article.append(layers);
+    if(c.example)article.append(el("p",c.example,"example"));
+    article.append(el("span",c.category,"category"));
+    article.append(importanceControl(c,()=>{if($("importance-filter").value!==""){renderDictionary();$("importance-filter").focus();}}));
+    article.append(confidenceControl(c,()=>{if($("confidence-filter").value!==""){renderDictionary();$("confidence-filter").focus();}}));
+    const related=c.related.map(id=>conceptById.get(id)).filter(Boolean);
+    if(related.length){
+      const row=el("div",undefined,"related");row.append(el("span","Relacionados:","muted"));
+      for(const item of related)row.append(button(item.term,()=>showConcept(item.id)));
+      article.append(row);
+    }
+    result.appendChild(article);
+  }
+  if(!matches.length)result.appendChild(el("p","Nenhum conceito encontrado.","muted"));
+  $("results").replaceChildren(result);
+}
+function currentProgress(id){return owns(local.progress,id)?local.progress[id]:null;}
+function due(c,now=Date.now()){const p=currentProgress(c.id);return !p||p.due<=now;}
+function studyConcepts(){
+  const cat=$("study-category").value,imp=$("study-importance").value,conf=$("study-confidence").value;
+  return concepts.filter(c=>local.selected.includes(c.id)&&(!cat||c.category===cat)&&(!imp||importanceFor(c.id)===Number(imp))&&(!conf||confidenceFor(c.id)===Number(conf)));
+}
+function needOrder(a,b) {
+  const scoreA = needFor(a.id), scoreB = needFor(b.id);
+  return (scoreB === null ? -1 : scoreB) - (scoreA === null ? -1 : scoreA) ||
+    importanceFor(b.id) - importanceFor(a.id) || collator.compare(a.term,b.term);
+}
+function applyStudyOrder(list){
+  const order=$("study-order").value;
+  if(order==="adaptive")list.sort(needOrder);
+  if(order==="importance")list.sort((a,b)=>importanceFor(b.id)-importanceFor(a.id)||collator.compare(a.term,b.term));
+  if(order==="confidence")list.sort((a,b)=>(confidenceFor(a.id)||6)-(confidenceFor(b.id)||6)||collator.compare(a.term,b.term));
+  return list;
+}
+function matrixConcepts(){const cat=$("matrix-category").value;return concepts.filter(c=>!cat||c.category===cat);}
+function renderMatrix(){
+  const list=matrixConcepts(),table=$("matrix-table");table.replaceChildren();
+  const head=el("tr");const corner=el("th","Importância");corner.scope="col";head.append(corner);
+  for(let j=1;j<=5;j++){const th=el("th");th.scope="col";const badge=el("div",String(j),"matrix-level");badge.dataset.level=String(j);th.append(badge);head.append(th);}
+  const thead=el("thead");thead.append(head);table.append(thead);
+  const tbody=el("tbody");
+  for(let i=5;i>=1;i--){
+    const row=el("tr");const header=el("th",IMPORTANCE_LABELS[i]);header.scope="row";row.append(header);
+    for(let j=1;j<=5;j++){
+      const n=list.filter(c=>importanceFor(c.id)===i&&confidenceFor(c.id)===j).length;
+      const td=el("td");const b=button(n?String(n):"—",()=>{matrixCell=[i,j];renderMatrix();},"matrix-cell");
+      b.setAttribute("aria-label",IMPORTANCE_LABELS[i]+", confiança "+j+": "+n+" conceitos");
+      b.setAttribute("aria-pressed",String(matrixCell[0]===i&&matrixCell[1]===j));td.append(b);row.append(td);
+    }
+    tbody.append(row);
+  }
+  table.append(tbody);
+  const detail=$("matrix-detail");detail.replaceChildren();
+  const [i,j]=matrixCell;
+  const matches=list.filter(c=>importanceFor(c.id)===i&&confidenceFor(c.id)===j);
+  detail.append(el("h3",IMPORTANCE_LABELS[i]+" · Confiança "+j),el("p",matches.length+" conceitos","muted"));
+  if(matches.length){const ul=el("ul",undefined,"matrix-list");for(const c of matches){const li=el("li");li.append(button(c.term,()=>showConcept(c.id)));ul.append(li);}detail.append(ul);}
+  else detail.append(el("p","Nenhum conceito nesta combinação.","muted"));
+  const root=$("matrix-ranking");root.replaceChildren();
+  const ranked=list.filter(c=>needFor(c.id)!==null).sort(needOrder);
+  const pending=list.filter(c=>needFor(c.id)===null);
+  if(ranked.length){
+    const buildRows=items=>{const ul=el("ul",undefined,"matrix-list");for(const c of items){const li=el("li");li.append(button(c.term,()=>showConcept(c.id)),el("span",needFor(c.id)+"/25","rank-score"));ul.append(li);}return ul;};
+    root.append(buildRows(ranked.slice(0,20)));
+    if(ranked.length>20){const rest=el("details");rest.append(el("summary","Ver outros "+(ranked.length-20)+" conceitos classificados"),buildRows(ranked.slice(20)));root.append(rest);}
+  }else root.append(el("p","Classifique importância e confiança no dicionário para gerar sua lista.","muted"));
+  const unknown=el("details");unknown.append(el("summary",pending.length+" conceitos aguardando classificação"));
+  if(pending.length){const ul=el("ul",undefined,"matrix-list");for(const c of pending){const li=el("li");li.append(button(c.term,()=>showConcept(c.id)),el("span",(importanceFor(c.id)?IMPORTANCE_LABELS[importanceFor(c.id)]:"Sem importância")+" · "+(confidenceFor(c.id)?"C"+confidenceFor(c.id):"Sem confiança"),"muted"));ul.append(li);}unknown.append(ul);}
+  root.append(unknown);
+}
+function stats(){
+  const list=studyConcepts();
+  $("due-count").textContent=list.filter(c=>due(c)).length;
+  $("studied-count").textContent=list.filter(c=>currentProgress(c.id)).length;
+  $("total-count").textContent=list.length;
+}
+function delayFor(grade,id){
+  const progress=currentProgress(id);
+  const interval=progress ? progress.interval : 0;
+  if(grade==="again")return 10/1440;
+  if(grade==="hard")return Math.min(365,Math.max(1,Math.ceil(interval*1.2)));
+  return Math.min(365,Math.max(3,Math.ceil(interval*2.5)));
+}
+function resetQueue(shuffle=false){
+  const list=studyConcepts();
+  queue=applyStudyOrder(list.filter(c=>$("study-mode").value==="all"||due(c)));
+  if(shuffle)for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}
+  position=0;revealed=false;renderCard();
+}
+function renderCard(){
+  stats();
+  const c=queue[position];
+  $("card").hidden=!c;$("empty").hidden=!!c;$("restart").hidden=!!c;
+  $("card-layers").hidden=!c||!revealed;$("card-layers").replaceChildren();
+  if(c&&revealed){const layers=definitionLayers(c);if(layers)$("card-layers").append(layers);else $("card-layers").hidden=true;}
+  $("card-importance").hidden=!c;$("card-importance").replaceChildren();if(c)$("card-importance").append(importanceControl(c));
+  $("card-confidence").hidden=!c;$("card-confidence").replaceChildren();
+  if(c)$("card-confidence").append(confidenceControl(c));
+  $("grades").hidden=!c||!revealed||!c.definition;
+  $("prev").disabled=!c||position===0;$("next").disabled=!c||position===queue.length-1;
+  $("shuffle").disabled=queue.length<2;
+  $("progress").textContent=c?`${position+1} de ${queue.length}`:"0 cartões";
+  if(!c){$("empty").textContent=!studyConcepts().length?"Nenhum conceito selecionado nesta categoria. Marque os conceitos no Dicionário.":$("study-mode").value==="due"?"Sem cartões pendentes nesta seleção. Você pode estudar todos os conceitos ou voltar mais tarde.":"Sem conceitos nesta categoria.";return;}
+  $("face").textContent=revealed?"DEFINIÇÃO":"CONCEITO";
+  $("card-text").textContent=revealed?(c.definition||"Definição pendente. Adicione uma definição pela opção Editar no Dicionário."):c.term;
+  $("card-example").textContent=revealed?c.example:"";
+  $("hint").textContent=revealed?"Toque para voltar ao conceito":"Toque para revelar a definição";
+  const format=n=>n+" "+(n===1?"dia":"dias");
+  $("hard-delay").textContent=format(delayFor("hard",c.id));
+  $("good-delay").textContent=format(delayFor("good",c.id));
+}
+function move(delta){const next=position+delta;if(next>=0&&next<queue.length){position=next;revealed=false;renderCard();}}
+function grade(value){
+  const c=queue[position];if(!c||!revealed||!c.definition)return;
+  const interval=delayFor(value,c.id);
+  local.progress[c.id]={interval,due:Date.now()+interval*DAY};
+  persist();
+  queue.splice(position,1);position=Math.min(position,Math.max(0,queue.length-1));revealed=false;renderCard();
+}
+function relationOptions(related=[],exclude=""){
+  const list=$("relation-options");const fragment=document.createDocumentFragment();
+  for(const c of concepts.filter(c=>c.id!==exclude)){
+    const label=el("label");const check=el("input");check.type="checkbox";check.value=c.id;check.checked=related.includes(c.id);
+    label.append(check,document.createTextNode(c.term));fragment.appendChild(label);
+  }
+  list.replaceChildren(fragment);
+}
+function clearEditor(){
+  $("editor").reset();$("edit-id").value="";$("save").textContent="Adicionar conceito";relationOptions();
+}
+function openEditor(c){
+  selectMode("manage");$("edit-id").value=c.id;$("term").value=c.term;$("definition").value=c.definition;$("deep-definition").value=c.deepDefinition;$("reference-definition").value=c.referenceDefinition;$("deep-source").value=c.deepSource;$("reference-source").value=c.referenceSource;$("example").value=c.example;$("edit-category").value=c.category;
+  relationOptions(c.related,c.id);$("save").textContent="Salvar alterações";$("term").focus();
+}
+function nextId(term){const root=slug(term);let id=root,i=2;while(concepts.some(c=>c.id===id))id=root+"-"+i++;return id;}
+function saveEditor(event){
+  event.preventDefault();
+  const term=$("term").value.trim(),definition=$("definition").value.trim(),category=$("edit-category").value.trim();
+  if(!term||!category){note("Preencha termo e categoria.");return;}
+  const id=$("edit-id").value||nextId(term);
+  const related=[...$("relation-options").querySelectorAll("input:checked")].map(x=>x.value);
+  const [c]=validate([{id,term,definition,deepDefinition:$("deep-definition").value,referenceDefinition:$("reference-definition").value,deepSource:$("deep-source").value,referenceSource:$("reference-source").value,example:$("example").value.trim(),category,related}]);
+  local.overrides=local.overrides.filter(x=>x.id!==id).concat(c);mergeConcepts();
+  if(persist())note("Conceito salvo neste navegador. Exporte os conceitos para publicar a alteração.");
+  clearEditor();renderDictionary();stats();
+}
+function download(name,object){
+  const url=URL.createObjectURL(new Blob([JSON.stringify(object,null,2)+"\n"],{type:"application/json"}));
+  const a=el("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function importFile(){
+  const file=$("import-file").files[0];if(!file){note("Selecione um arquivo JSON.");return;}
+  try{
+    const parsed=JSON.parse(await file.text());
+    const incoming=validate(Array.isArray(parsed)?parsed:parsed.concepts);
+    const progress=Array.isArray(parsed)?{}:validateProgress(parsed.progress||{});
+    const selected=Array.isArray(parsed)?null:parsed.selected===undefined?null:validateSelection(parsed.selected);
+    const confidence=Array.isArray(parsed)||parsed.confidence===undefined?null:validateConfidence(parsed.confidence);
+    const importance=Array.isArray(parsed)||parsed.importance===undefined?null:validateConfidence(parsed.importance);
+    const ids=new Set(incoming.map(c=>c.id));
+    if(!confirm(`Importar ${incoming.length} conceitos? Os mesmos IDs serão atualizados neste navegador.`))return;
+    local.overrides=local.overrides.filter(c=>!ids.has(c.id)).concat(incoming);
+    if(selected!==null)local.selected=selected;
+    if(confidence!==null)local.confidence=confidence;
+    if(importance!==null)local.importance=importance;
+    for(const [id,p] of Object.entries(progress)){if(!currentProgress(id)||p.due>=currentProgress(id).due)local.progress[id]=p;}
+    mergeConcepts();clearEditor();renderDictionary();stats();$("import-file").value="";
+    if(persist())note("Importação concluída. Os dados estão neste navegador.");
+  }catch(e){note("Importação recusada: "+e.message);}
+}
+// Validate the HTML before accessing any controls. This also gives
+// an actionable message if only script.js was updated on GitHub Pages.
+const REQUIRED_IDS = [
+  "dictionary", "flashcards", "matrix", "manage", "search", "category",
+  "confidence-filter", "importance-filter", "selected-only", "selected-count",
+  "select-visible", "unselect-visible", "clear", "count", "results",
+  "matrix-category", "matrix-table", "matrix-detail", "matrix-ranking",
+  "study-category", "study-importance", "study-confidence", "study-order",
+  "study-mode", "due-count", "studied-count", "total-count", "card", "empty",
+  "restart", "card-layers", "card-importance", "card-confidence", "grades",
+  "prev", "next", "shuffle", "progress", "face", "card-text", "card-example",
+  "hint", "hard-delay", "good-delay", "relation-options", "editor", "edit-id",
+  "save", "term", "definition", "deep-definition", "reference-definition",
+  "deep-source", "reference-source", "example", "edit-category", "import-file",
+  "cancel-edit", "export-concepts", "export-backup", "import", "reset-overrides"
+];
+
+function on(id, event, handler) {
+  $(id).addEventListener(event, function (e) {
+    try {
+      Promise.resolve(handler(e)).catch(reportError);
+    } catch (error) {
+      reportError(error);
+    }
+  });
+}
+
+function bindEvents() {
+  document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
+    try { selectMode(b.dataset.mode); } catch (error) { reportError(error); }
+  }));
+  for (const id of ["selected-only", "confidence-filter", "importance-filter", "category"]) {
+    on(id, "change", renderDictionary);
+  }
+  on("matrix-category", "change", renderMatrix);
+  for (const id of ["study-importance", "study-confidence", "study-order", "study-category", "study-mode"]) {
+    on(id, "change", () => resetQueue());
+  }
+  on("select-visible", "click", () => {
+    setSelection(dictionaryMatches().map(c => c.id), true);
+    renderDictionary();
+  });
+  on("unselect-visible", "click", () => {
+    setSelection(dictionaryMatches().map(c => c.id), false);
+    renderDictionary();
+  });
+  let pendingSearch;
+  on("search", "input", () => {
+    clearTimeout(pendingSearch);
+    pendingSearch = setTimeout(() => {
+      try { renderDictionary(); } catch (error) { reportError(error); }
+    }, 100);
+  });
+  on("clear", "click", () => {
+    clearTimeout(pendingSearch);
+    $("search").value = "";
+    renderDictionary();
+    $("search").focus();
+  });
+  on("shuffle", "click", () => resetQueue(true));
+  on("restart", "click", () => resetQueue());
+  on("card", "click", () => {
+    revealed = !revealed;
+    renderCard();
+  });
+  on("prev", "click", () => move(-1));
+  on("next", "click", () => move(1));
+  document.querySelectorAll("[data-grade]").forEach(b => b.addEventListener("click", () => {
+    try { grade(b.dataset.grade); } catch (error) { reportError(error); }
+  }));
+  on("editor", "submit", saveEditor);
+  on("cancel-edit", "click", clearEditor);
+  on("export-concepts", "click", () => download("concepts.json", concepts));
+  on("export-backup", "click", () => download("lexicon-backup.json", {
+    concepts, progress: local.progress, selected: local.selected,
+    confidence: local.confidence, importance: local.importance
+  }));
+  on("import", "click", importFile);
+  on("reset-overrides", "click", () => {
+    if (!confirm("Descartar as alterações locais dos conceitos e usar a base publicada? O progresso de revisão, a seleção, importância e confiança serão mantidos.")) return;
+    local.overrides = [];
+    mergeConcepts();
+    clearEditor();
+    renderDictionary();
+    stats();
+    if (persist()) note("Base publicada restaurada neste navegador.");
+  });
+}
+
+async function init() {
+  const missing = REQUIRED_IDS.filter(id => !$(id));
+  if (missing.length) {
+    throw new Error("O index.html não corresponde a esta versão do script.js. Atualize os dois arquivos. Elementos ausentes: " + missing.join(", "));
+  }
+  readLocal();
+  try {
+    const response = await fetch("./concepts.json", {cache: "no-cache"});
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    base = validate(await response.json());
+  } catch (error) {
+    console.error("[Lexicon] concepts.json:", error);
+    note(location.protocol === "file:"
+      ? "Abra o site pelo GitHub Pages ou por um servidor local; o navegador pode bloquear JSON local."
+      : "Não foi possível carregar concepts.json: " + error.message + ". Verifique o arquivo no GitHub.");
+  }
+  mergeConcepts();
+  clearEditor();
+  bindEvents();
+  selectMode("dictionary");
+}
+
+function start() {
+  init().catch(reportError);
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", start, {once: true});
+} else {
+  start();
+}
+})();
