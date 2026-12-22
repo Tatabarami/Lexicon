@@ -3,8 +3,6 @@
  */
 (function () {
 "use strict";
-const URL = "https://gonyshbafxtjjargilcx.supabase.co";
-const PUBLIC_KEY = "sb_publishable_roIgGA3wwqLA-3P6takSmg_GhvGXquM";
 const META_KEY = "lexicon-cloud-sync-v1";
 const RECOVERY_KEY = "lexicon-cloud-recovery-v1";
 const SCHEMA = 2;
@@ -57,19 +55,15 @@ function preserve(state, reason) {
   localStorage.setItem(RECOVERY_KEY, JSON.stringify(previous.slice(0,3)));
 }
 function start(bridge) {
-  if (!$("cloud-status")) return {changed() {}};
-  let client, user = null, generation = 0, meta = readMeta(), busy = false, pending = false;
+  if (!$("cloud-status") || !bridge.owner || !window.LexiconAccess?.client) return {changed() {}};
+  let client=window.LexiconAccess.client, user = null, generation = 0, meta = readMeta(), busy = false, pending = false;
   let timer, conflict = null, loginBusy = false, ownerMismatch = false, localStale = false;
   const status = message => { $("cloud-status").textContent = message; };
   const state = () => bridge.get();
   const current = (id, token) => user && user.id === id && generation === token;
   const validRevision = value => Number.isSafeInteger(Number(value)) && Number(value) >= 1;
   const refresh = () => {
-    $("cloud-login").hidden = !!user;
     $("cloud-account").hidden = !user;
-    $("cloud-email-label").textContent = user ? (user.email || "Conta conectada") : "";
-    $("cloud-submit").disabled = loginBusy || !client;
-    $("cloud-logout").disabled = busy || loginBusy;
     $("cloud-sync-now").disabled = busy || !user || ownerMismatch || localStale;
     $("cloud-conflict").hidden = !conflict;
     $("cloud-use-local").disabled = busy;
@@ -231,7 +225,7 @@ function start(bridge) {
     }
   }
   function setUser(session) {
-    const next = session && session.user ? session.user : null;
+    const next = session?.user?.id === bridge.ownerId ? session.user : null;
     if ((user && user.id) === (next && next.id)) return;
     user = next; generation++; conflict = null; ownerMismatch = false;
     clearTimeout(timer);
@@ -246,33 +240,6 @@ function start(bridge) {
     }
     refresh();
   }
-  $("cloud-login").addEventListener("submit",async e => {
-    e.preventDefault();
-    if (!client || loginBusy) return;
-    loginBusy = true; refresh();
-    try {
-      status("Entrando…");
-      const {data,error} = await client.auth.signInWithPassword({
-        email:$("cloud-email").value.trim(), password:$("cloud-password").value
-      });
-      if (error) throw error;
-      $("cloud-password").value = "";
-      setUser(data.session);
-    } catch (error) {
-      status("Não foi possível entrar. Confira e-mail e senha. " + (error.message || ""));
-    } finally { loginBusy = false; refresh(); }
-  });
-  $("cloud-logout").addEventListener("click",async () => {
-    if (!client || busy) return;
-    if (!confirm("Sair da conta? Seus dados pessoais continuam neste navegador. Exporte um backup antes de usar um computador compartilhado.")) return;
-    loginBusy = true; refresh();
-    try {
-      const {error} = await client.auth.signOut({scope:"local"});
-      if (error) throw error;
-      setUser(null);
-    } catch (error) { fail(error); }
-    finally { loginBusy = false; refresh(); }
-  });
   $("cloud-sync-now").addEventListener("click",() => { if (conflict) status("Resolva o conflito usando os botões abaixo."); else sync(); });
   $("cloud-local-copy").addEventListener("click",() => bridge.export(state(),"lexicon-backup-local.json"));
   $("cloud-remote-copy").addEventListener("click",() => { if(conflict) bridge.export(conflict.data,"lexicon-backup-nuvem.json"); });
@@ -299,17 +266,12 @@ function start(bridge) {
     }
   });
   setInterval(() => { if (!document.hidden) schedule(0); },30000);
-  if (!window.supabase || typeof window.supabase.createClient !== "function") {
-    status("Biblioteca da nuvem indisponível. O Lexicon funciona em modo local; recarregue quando houver conexão.");
-    refresh(); return {changed,pause};
-  }
   try {
-    client = window.supabase.createClient(URL,PUBLIC_KEY);
     client.auth.onAuthStateChange((_event,session) => { setTimeout(() => setUser(session),0); });
     client.auth.getSession().then(({data,error}) => {
       if(error) fail(error); else setUser(data.session);
     }).catch(fail);
-    status("Modo local · entre com sua conta para sincronizar.");
+    status("Sincronizando sua conta…");
   } catch (error) { fail(error); }
   refresh();
   return {changed,pause};

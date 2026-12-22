@@ -182,3 +182,23 @@ footer p { color:var(--muted); font-size:.85rem; }
 #card-interest { margin:.4rem 0; }
 #card-layers .related { margin-top:.65rem; }
 button, input, select, textarea { font-family:Tahoma,Verdana,sans-serif; }
+
+
+/* Authentication gate and visible expansion arrows */
+.auth-gate { min-height:100vh; display:grid; place-items:center; padding:1.8rem; }
+.auth-card { width:min(100%,27rem); border:1px solid var(--line); border-radius:1rem; background:var(--surface); padding:clamp(1.2rem,5vw,2rem); }
+.auth-card h1 { font-size:2.8rem; }
+.auth-subtitle { color:var(--muted); margin:.3rem 0 1.5rem; }
+.auth-tabs { display:flex; gap:.5rem; border-bottom:1px solid var(--line); margin-bottom:1.1rem; }
+.auth-tabs button { padding:.55rem .75rem; border:0; background:transparent; color:var(--muted); border-bottom:3px solid transparent; }
+.auth-tabs button[aria-pressed=true] { color:var(--accent); border-bottom-color:var(--accent); font-weight:bold; }
+.auth-message { min-height:1.2rem; color:var(--accent); overflow-wrap:anywhere; }
+.account-bar { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin:-1rem 0 1rem; font-size:.85rem; color:var(--muted); overflow-wrap:anywhere; }
+body[data-role="reader"] [data-owner-only] { display:none !important; }
+.card-expand { display:block; width:100%; text-align:left; background:var(--surface); color:var(--accent); font-weight:bold; border:1px solid var(--line); border-radius:.5rem; padding:.8rem 1rem; }
+#card-layers details>summary { list-style:none; display:block; padding:.45rem 0; }
+#card-layers details>summary::-webkit-details-marker { display:none; }
+#card-layers details>summary::before { content:"▸ "; color:var(--accent); font-weight:bold; }
+#card-layers details[open]>summary::before { content:"▾ "; }
+#signup-list { padding-left:1.2rem; }
+#signup-list li { border-bottom:1px solid var(--line); padding:.6rem 0; overflow-wrap:anywhere; }

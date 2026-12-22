@@ -1,22 +1,56 @@
 # Lexicon — Learning Pythonics: A Relational Approach
 
-Versão 7.0 — definições relacionais, interesse pessoal e tema bege. Dicionário pessoal, flashcards e matriz
-de conhecimento, com persistência local e sincronização opcional via Supabase.
+Versão 8.0 — autenticação obrigatória, acesso público de leitura mediante cadastro,
+administração exclusiva e desdobramento nos flashcards. Mantém o tema e os
+dados pessoais da versão 7.
 
-## Publicação e proteção dos dados
+## Atualização: leia antes de publicar
 
-1. Antes de atualizar, abra o site na URL e no navegador que já utiliza.
-   Exporte um backup completo em Gerenciar e aguarde o estado Sincronizado.
-2. Descompacte o ZIP. Faça upload dos sete arquivos na raiz do repositório
-   https://github.com/Tatabarami/Lexicon, em um único commit. Substitua os
-   arquivos de mesmo nome; não delete o restante do repositório.
-3. Mantenha a mesma URL do GitHub Pages e aguarde o deploy. Recarregue o site.
-   Se necessário, entre usando a conta Supabase já existente.
-4. Não crie outra tabela ou projeto Supabase. Não publique o backup pessoal.
+1. No seu site atual, aguarde o estado Sincronizado e exporte um backup completo
+   em Gerenciar. Guarde-o fora do GitHub. Não apague arquivos nem a tabela.
+2. No Supabase existente, abra SQL Editor > New query. Cole e execute o conteúdo
+   do arquivo separado lexicon-v8-seguranca.sql. Ele confere a existência do UID
+   informado e limita a tabela lexicon_data ao proprietário, preservando suas linhas.
+   Não publique esse SQL no repositório. Faça isso antes de liberar cadastros.
+3. Em Authentication > URL Configuration, indique a URL real do site como Site URL
+   (por exemplo, https://tatabarami.github.io/Lexicon/). Cadastre como Redirect URLs
+   tanto a URL normal quanto https://tatabarami.github.io/Lexicon/?recovery=1
+   (substitua pela sua URL real, se diferente).
+4. Em Authentication, habilite o provedor Email, novos cadastros e a confirmação
+   por e-mail. Não habilite login anônimo. Configure SMTP próprio para enviar
+   confirmação e recuperação a visitantes fora da equipe do projeto Supabase.
+   A senha não exige formato específico no site, mas deve atingir o mínimo de
+   seis caracteres (ou o mínimo superior configurado no Supabase).
+5. Descompacte o ZIP. Faça upload dos oito arquivos na raiz do repositório
+   https://github.com/Tatabarami/Lexicon, em um único commit. Substitua arquivos
+   de mesmo nome; não delete o restante do repositório. Aguarde o GitHub Pages.
+6. Entre com sua conta original. Confirme a identificação Administrador, as
+   classificações e o estado Sincronizado. Em outro perfil de navegador, cadastre
+   uma conta de teste, confirme o e-mail e confira que somente Leitura aparece.
+   Teste o link de recuperação com essa conta. Se algo falhar, não apague dados.
 
-Arquivos: index.html, style.css, script.js, sync.js, concepts.json,
-archived-concepts.json e README.md. O site utiliza GitHub Pages, JavaScript
-puro e o SDK Supabase via CDN. Não é necessário instalar Node.js.
+Arquivos: index.html, style.css, script.js, sync.js, auth.js, concepts.json,
+archived-concepts.json e README.md. JavaScript puro e SDK Supabase via CDN;
+não precisa instalar Node.js.
+
+## Permissões e privacidade
+
+A sessão é validada pelo Supabase. O UID imutável, configurado pelo SQL, define
+o administrador; não é determinado por campo editável no navegador ou cadastro.
+O titular usa Dicionário, Flashcards, Knowledge Matrix e Gerenciar, com
+edições, backup e sincronização. Visitantes autenticados consultam as 200
+definições públicas e seus flashcards, sem alterar ou ver classificações pessoais,
+overrides ou progresso do proprietário. Gerenciar e a matriz pessoal são ocultos
+para eles. A pergunta opcional de cadastro aceita até 140 caracteres; o titular
+pode consultar e-mails e respostas dos 200 cadastros mais recentes em Gerenciar.
+O cadastro informa que a resposta e o e-mail ficam acessíveis ao administrador.
+
+A autenticação bloqueia a interface, não os arquivos estáticos públicos do
+GitHub Pages: o JSON publicado e o código podem ser baixados diretamente.
+Os dados privados do Supabase são protegidos pelas regras RLS. A cópia local
+do proprietário permanece no navegador após logout; usuários com acesso físico
+ao mesmo perfil podem inspecioná-la. Use um perfil de navegador próprio.
+As senhas são tratadas pelo Supabase e nunca armazenadas pelo Lexicon.
 
 ## Dicionário e acervo
 
@@ -69,7 +103,7 @@ No verso de cada cartão, a definição sucinta aparece primeiro. As camadas
 “Aprofundar explicação” e “Desdobrar referência pormenorizada” ficam aninhadas,
 recolhidas por padrão, com fonte progressivamente menor e links cadastrados.
 Quando um conteúdo ainda não existe, a camada mostra “ainda não cadastrada”.
-O botão Editar explicações abre o editor. Não inventamos definições ausentes.
+A seta no cartão revela a definição sucinta; duas setas internas expandem as camadas seguintes. O botão Editar explicações abre o editor somente para o administrador. Para leitores, os flashcards usam a coleção pública sem depender das classificações pessoais.
 
 ## Confiança, importância, interesse e Knowledge Matrix
 
@@ -88,10 +122,10 @@ registros referentes aos IDs arquivados.
 
 O projeto Supabase existente utiliza a tabela public.lexicon_data (uma linha
 por user_id, data JSONB, schema_version=2, revision, updated_at), com RLS para
-SELECT, INSERT e UPDATE pelo proprietário autenticado. A chave pública pode
-estar no cliente; jamais publique a secret key ou service_role. Não há migração SQL para esta versão. O cliente aceita registros schema_version=1, acrescenta interest vazio sem alterar as classificações existentes e atualiza para schema_version=2 com a condição de revisão. Clientes antigos recusam sincronização com esquema 2, evitando a remoção do novo campo. Atualize todas as abas/dispositivos antes de editar. Backups antigos sem interest não limpam a avaliação já cadastrada.
+SELECT, INSERT e UPDATE exclusivamente pelo titular autenticado, após a execução do SQL da versão 8. A chave pública pode
+estar no cliente; jamais publique a secret key ou service_role. O SQL da versão 8 altera apenas autorização, sem modificar o JSON salvo. O cliente aceita registros schema_version=1, acrescenta interest vazio sem alterar as classificações existentes e atualiza para schema_version=2 com a condição de revisão. Clientes antigos recusam sincronização com esquema 2, evitando a remoção do novo campo. Atualize todas as abas/dispositivos antes de editar. Backups antigos sem interest não limpam a avaliação já cadastrada.
 
-A autenticação é opcional; ao entrar, a nuvem recebe os dados locais existentes
+A autenticação é obrigatória; ao entrar como titular, a nuvem recebe os dados locais existentes
 se ainda não houver registro remoto. Em outro dispositivo, o login recupera
 a versão remota. A atualização condicional por revision impede que a aplicação
 sobrescreva silenciosamente outra revisão. Se ambas as cópias divergirem,
@@ -110,7 +144,7 @@ atualizar a aplicação.
 ## Validação e teste local
 
 A sintaxe JS, os 200 IDs e três camadas não vazias, as 992 relações, a correspondência dos IDs HTML/JS, a seleção, desdobramento, interesse, reativação, backup e matriz foram testados com DOM simulado. Testes simulados também exercitaram a migração do esquema 1 para o 2, proteção de revisão e conflito. A aparência segue CSS Tahoma, com fallback Verdana, tema bege fixo sem mudança automática para tema escuro; a escala vermelho-verde da confiança foi mantida.
-A integração real com Supabase depende do deploy e do login do proprietário.
+Na versão 8, também foram testados com DOM/API simulados: bloqueio de visitante não autenticado, separação de titular e leitor, setas nos flashcards, formulário de cadastro e fluxo de recuperação. A integração real com Supabase, o envio de e-mail e a renderização em navegador real ainda precisam ser verificados após a configuração e o deploy.
 
 Para testar localmente (opcional), execute python3 -m http.server 8000 na
 pasta e abra http://localhost:8000. O armazenamento dessa origem é separado
