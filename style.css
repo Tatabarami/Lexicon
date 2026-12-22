@@ -550,3 +550,5 @@ body:not([data-private-view="true"]) .study-toolbar #shuffle { justify-self:star
 @media(max-width:560px){.workspace-picker {margin-bottom:.8rem}.workspace-picker>summary {min-height:44px}}
 
 body:not([data-role="owner"]) [data-auth-only] {display:none !important}
+
+.italian-ipa {font-size:clamp(1.7rem,5vw,2.4rem);font-family:Tahoma,"DejaVu Sans",sans-serif;color:var(--accent);padding:.8rem 0;overflow-wrap:anywhere}

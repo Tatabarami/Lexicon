@@ -3,7 +3,7 @@
 "use strict";
 const fail=m=>{throw new Error(m);};
 const clone=x=>JSON.parse(JSON.stringify(x));
-function create(initial,pythonSeed,config){
+function create(initial,pythonSeed,config,catalogs=new Map()){
   if(!Array.isArray(config))fail("workspaces.json deve conter uma lista de workspaces.");
   const spaces=new Map(),concepts=new Map(),names=new Set();
   for(const row of config){
@@ -14,14 +14,16 @@ function create(initial,pythonSeed,config){
       fail("Nome ou estado de workspace inválido em workspaces.json.");
     names.add(name.toLocaleLowerCase("pt-BR"));
     const isPython=row.id==="python";
-    const taxonomy=window.LexiconTaxonomy.create(isPython?pythonSeed:{domains:[],links:[]},isPython?initial.map(c=>c.id):[],row.id);
+    const records=isPython?initial:(catalogs.get(row.id)||[]);
+    const taxonomy=window.LexiconTaxonomy.create(isPython?pythonSeed:{domains:[],links:[]},records.map(c=>c.id),row.id);
+    for(const record of records){
+      if(concepts.has(record.id))fail("ID de conceito duplicado.");
+      if(!isPython&&!record.id.startsWith("it-")&&row.id==="italiano")fail("ID italiano fora do escopo.");
+      concepts.set(record.id,{workspaceId:row.id,record:clone(record)});
+    }
     spaces.set(row.id,{id:row.id,name,archived:!row.active,taxonomy});
   }
   if(!spaces.has("python"))fail("Preserve o registro python em workspaces.json.");
-  for(const record of initial){
-    if(concepts.has(record.id))fail("ID de conceito duplicado.");
-    concepts.set(record.id,{workspaceId:"python",record:clone(record)});
-  }
   const get=id=>spaces.get(id)||fail("Workspace inexistente.");
   const active=id=>spaces.has(id)&&!get(id).archived;
   function owns(id,cid){return concepts.get(cid)?.workspaceId===id;}

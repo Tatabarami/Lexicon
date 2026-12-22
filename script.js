@@ -1,8 +1,9 @@
-/* Lexicon — prévia isolada 11.0-beta.2.1; workspaces autônomos. */
+/* Lexicon — prévia isolada 11.1-beta.1; workspaces autônomos. */
 (function () {
 "use strict";
 
 let workspaceConfig=null,registry=null,workspaceId="";
+const catalogs=new Map(),phoneticMetadata=new Map();
 let originalSnapshot=null,privateSnapshot=null;
 let CAN_WRITE=false;
 let publishedOK=false,archiveOK=false;
@@ -207,7 +208,7 @@ function withPublicDefaults(personal,published){
 }
 // This preview builds the registry from public data only. No live migration.
 function mergeConcepts() {
-  if(!registry)registry=window.LexiconWorkspaces.create(base,window.LexiconTaxonomySeed,workspaceConfig);
+  if(!registry)registry=window.LexiconWorkspaces.create(base,window.LexiconTaxonomySeed,workspaceConfig,catalogs);
   if(workspaceId)loadWorkspaceConcepts();
 }
 function loadWorkspaceConcepts(){
@@ -271,8 +272,10 @@ function openWorkspace(id){
   $("workspace-toggle").setAttribute("aria-label","Workspace — atual: "+registry.name(id));
   for(const field of ["search","category","study-category","representation-search","representation-concept","compare-a","compare-b","recall-answer"])$(field).value="";
   $("study-format").value="definition";$("graph-filter").value="all";$("compare-mode").value="guided";$("compare-kind").value="";
-  $("representation-heading-title").textContent=id==="python"?"Representações em código-fonte":"Representações";
+  $("representation-heading-title").textContent=id==="python"?"Representações em código-fonte":id==="italiano"?"Representações fonéticas":"Representações";
   $("python-token-legend").hidden=id!=="python";
+  $("italian-phonetic-legend").hidden=id!=="italiano";
+  $("italian-study-status").hidden=id!=="italiano";
   loadWorkspaceConcepts();if(CAN_WRITE)clearEditor();selectMode("dictionary");renderWorkspaceMenu();
 }
 function bindWorkspaces(){
@@ -384,7 +387,8 @@ function renderDictionary(focusLetter=false){
     const actions=el("div",undefined,"entry-actions");
     if(CAN_WRITE&&ownerMode&&!activeIds.has(c.id))actions.append(button("Reativar",()=>reactivate(c)));
     if(CAN_WRITE&&ownerMode)actions.append(button("Editar",()=>openEditor(c)));
-    if(window.LexiconRepresentations?.get(c.id)&&activeIds.has(c.id))actions.append(button("Ver código",()=>openRepresentation(c.id)));
+    if(workspaceId==="italiano"&&phoneticMetadata.has(c.id))actions.append(button("Ver fonética",()=>openRepresentation(c.id)));
+    else if(workspaceId==="python"&&window.LexiconRepresentations?.get(c.id)&&activeIds.has(c.id))actions.append(button("Ver código",()=>openRepresentation(c.id)));
     head.append(title,actions);
     article.append(head,el("p",readableDefinition(c.definition)||"Definição pendente",c.definition?"":"pending"));
     const layers=definitionLayers(c);if(layers)article.append(layers);
@@ -440,7 +444,24 @@ function openRepresentation(id){
   $("representation-concept").value="";
   selectMode("representations");
 }
+function renderItalianRepresentations(){
+  const root=$("representation-result"),field=$("representation-concept");
+  const q=norm($("representation-search").value.trim()),list=concepts.filter(c=>!q||norm(c.term+" "+c.definition+" "+c.category).includes(q));
+  const selected=field.value||representationFocus;
+  field.replaceChildren(...list.map(c=>new Option(c.term,c.id)));
+  const id=list.some(c=>c.id===selected)?selected:list[0]?.id||"";
+  field.value=id;field.disabled=!id;representationFocus=id;
+  $("representation-count").textContent=list.length+" verbetes nesta seleção";
+  root.replaceChildren();
+  const c=conceptById.get(id),meta=phoneticMetadata.get(id);
+  if(!c||!meta){root.append(el("p","Nenhum verbete encontrado.","muted"));return;}
+  const head=el("div",undefined,"representation-heading");head.append(el("h3",c.term),button("Abrir verbete",()=>showConcept(id)));root.append(head);
+  root.append(el("p","["+meta.ipa+"]","italian-ipa"),el("p","Transcrição ampla preliminar · italiano de referência","muted"),el("p",c.definition),el("p",c.example,"example"));
+  if(meta.contrast)root.append(el("p",meta.contrast,"muted"));
+  const link=el("a","Consultar pronúncia no DOP (RAI)");link.href="https://www.dizionario.rai.it/";link.target="_blank";link.rel="noopener noreferrer";root.append(link);
+}
 function renderRepresentations(){
+  if(workspaceId==="italiano"){renderItalianRepresentations();return;}
   const data=window.LexiconRepresentations,root=$("representation-result"),field=$("representation-concept");
   if(!data){root.replaceChildren(el("p","Não foi possível carregar representations.js. Confira os arquivos da atualização.","muted"));return;}
   const q=norm($("representation-search").value.trim());
@@ -490,7 +511,7 @@ function openComparison(a,b){
 let comparePair=[];
 function comparisonSources(r){
   const p=el("div",undefined,"comparison-sources");
-  p.append(el("span","Documentação oficial do Python · ","muted"),sourceLine(r.source));
+  p.append(el("span",workspaceId==="italiano"?"Referência lexical · ":"Documentação oficial do Python · ","muted"),sourceLine(r.source));
   if(r.extraSource)p.append(sourceLine(r.extraSource));
   return p;
 }
@@ -1016,6 +1037,20 @@ async function init() {
   const configResponse=await fetch("./workspaces.json",{cache:"no-cache"});
   if(!configResponse.ok)throw Error("workspaces.json: HTTP "+configResponse.status);
   workspaceConfig=await configResponse.json();
+  // The config defines catalog paths, not a cross-workspace data model.
+  for(const w of workspaceConfig){
+    if(w.id==="python"||!w.active||!w.catalog)continue;
+    try{
+      if(!/^catalogs\/[a-z0-9-]+\.json$/.test(w.catalog))throw Error("Caminho de catálogo inválido.");
+      const response=await fetch("./"+w.catalog,{cache:"no-cache"});if(!response.ok)throw Error("HTTP "+response.status);
+      const raw=await response.json(),entries=validate(raw);
+      catalogs.set(w.id,entries);
+      if(w.id==="italiano")for(let i=0;i<entries.length;i++){
+        const item=raw[i];if(typeof item.phonetics!=="string"||!item.phonetics.trim())throw Error("Representação fonética ausente.");
+        phoneticMetadata.set(entries[i].id,{ipa:item.phonetics,contrast:item.contrast||""});
+      }
+    }catch(e){catalogs.delete(w.id);console.warn("Catálogo indisponível",w.id,e);note("Não foi possível carregar o catálogo "+w.name+". Confira o arquivo no GitHub.");}
+  }
   mergeConcepts();
   bindEvents();
   bindWorkspaces();

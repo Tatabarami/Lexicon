@@ -3,5 +3,11 @@
     "id": "python",
     "name": "Python",
     "active": true
+  },
+  {
+    "id": "italiano",
+    "name": "Italiano",
+    "active": true,
+    "catalog": "catalogs/italiano.json"
   }
 ]

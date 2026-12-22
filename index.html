@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://gonyshbafxtjjargilcx.supabase.co; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'self'">
-<link rel="stylesheet" href="style.css?v=11-beta2">
+<link rel="stylesheet" href="style.css?v=11.1-beta1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="auth.js?v=11-beta2" defer></script>
 <script src="graph.js?v=10.0" defer></script>
 <script src="learning.js?v=11-beta2.1" defer></script>
-<script src="comparisons.js?v=10.1" defer></script>
+<script src="comparisons.js?v=11.1-beta1" defer></script>
 <script src="representations.js?v=10.2" defer></script>
 <script src="taxonomy-seed.js" defer></script>
 <script src="taxonomy.js" defer></script>
-<script src="workspaces.js?v=11-beta2" defer></script>
+<script src="workspaces.js?v=11.1-beta1" defer></script>
 <script src="sync-python.js?v=11-beta2" defer></script>
-<script src="script.js?v=11-beta2.1" defer></script>
+<script src="script.js?v=11.1-beta1" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -49,6 +49,7 @@
 <button type="button" data-mode="evolution" data-owner-only aria-pressed="false">Evolução</button>
 <button type="button" data-mode="manage" data-owner-only hidden aria-pressed="false">Gerenciar</button>
 </nav>
+<p id="italian-study-status" class="muted" data-auth-only hidden>Italiano: consulta e flashcards públicos. Avaliações pessoais deste workspace ainda não são sincronizadas.</p>
 <p id="notice" role="status" hidden></p>
 <section id="dictionary" hidden>
 <div class="search-field">
@@ -141,6 +142,7 @@
 </div>
 <p id="representation-count" class="muted" aria-live="polite"></p>
 <div id="representation-result"></div>
+<section class="token-legend" id="italian-phonetic-legend" hidden><h3>Chave fonética</h3><p class="muted">[ ] transcrição ampla sugerida; ˈ marca a sílaba tônica. Os rascunhos não substituem a pronúncia documentada; confirme vogais abertas/fechadas, consoantes e variação regional no DOP.</p></section>
 <section class="token-legend" id="python-token-legend" aria-labelledby="token-legend-title" hidden>
 <h3 id="token-legend-title">Chave de cores</h3>
 <ul>
