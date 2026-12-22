@@ -179,7 +179,7 @@ function definitionLayers(c,showPending=false){
   const source2=sourceLine(c.deepSource);if(source2)level2.append(source2);
   if(showPending||c.referenceDefinition||c.referenceSource){
     const level3=el("details",undefined,"definition-layer");
-    level3.append(el("summary","Desdobrar referência pormenorizada"),el("p",readableDefinition(c.referenceDefinition)||(c.referenceSource?"Consulte a referência original.":"Explicação pormenorizada ainda não cadastrada."),"reference-copy"));
+    level3.append(el("summary","Explicação extensa"),el("p",readableDefinition(c.referenceDefinition)||(c.referenceSource?"Consulte a referência original.":"Explicação extensa ainda não cadastrada."),"reference-copy"));
     const source3=sourceLine(c.referenceSource);if(source3)level3.append(source3);
     level2.append(level3);
   }
