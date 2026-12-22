@@ -436,3 +436,20 @@ footer p { font-size:.78rem; margin:.2rem 0; }
 .review-bar.good { background:#15803d; } .review-bar.hard { background:#a16207; } .review-bar.again { background:#b91c1c; }
 .rating-history-row { border-bottom:1px solid var(--line); font-size:.82rem; padding:.4rem 0; }
 @media(max-width:560px){.comparison-grid {grid-template-columns:minmax(0,1fr);}.evolution-row {grid-template-columns:5rem 1fr 1.5rem;gap:.4rem;}}
+
+/* Lexicon 10.1 — comparison corpus */
+.compare-selectors > div { min-width:0; }
+.compare-selectors label {display:block;margin-bottom:.35rem}
+.compare-selectors [hidden] { display:none }
+.comparison-suggestions {display:flex;flex-wrap:wrap;gap:.45rem;margin:.4rem 0 1.2rem}
+.comparison-chip {font-size:.78rem;padding:.45rem .7rem;border:1px solid var(--line);border-radius:.3rem;background:var(--surface);color:var(--accent);text-align:left}
+.comparison-chip[aria-pressed="true"] {border-color:var(--accent);background:var(--soft)}
+.comparison-catalog {border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:.75rem 0;margin-bottom:1.4rem}
+#compare-catalog {max-height:22rem;overflow-y:auto}
+.comparison-catalog-row {padding:.55rem 0;border-bottom:1px solid var(--line)}
+.comparison-catalog-row small {display:block;margin-top:.15rem}
+.comparison-heading {margin:1.2rem 0 .7rem}
+.comparison-heading h3 {margin:.2rem 0;font-size:1.15rem}
+.comparison-kind {color:var(--accent);font-size:.76rem;letter-spacing:.03em}
+.comparison-sources {display:flex;align-items:baseline;flex-wrap:wrap;gap:.5rem;margin:1rem 0;font-size:.8rem}
+@media(max-width:560px){.compare-selectors {grid-template-columns:minmax(0,1fr)}}

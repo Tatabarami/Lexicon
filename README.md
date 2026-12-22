@@ -1,9 +1,31 @@
 # Lexicon — Learning Pythonics: A Relational Approach
 
-Versão 10.0 — leitura pública sem cadastro, acesso administrativo por código
+Versão 10.1 — leitura pública sem cadastro, acesso administrativo por código
 temporário (OTP), sem senha. Preserva o tema, o acervo e o armazenamento da 8.0.
 
-## Atualização
+## Atualização da 10.0 para a 10.1
+
+1. Em Gerenciar, exporte um backup completo e confira o estado da sincronização.
+2. Descompacte o ZIP de atualização e envie index.html, style.css, script.js,
+   comparisons.js (novo) e README.md à raiz do repositório existente.
+   Substitua os arquivos de mesmo nome em um único commit; não exclua outros.
+3. Nenhuma alteração SQL, de credenciais, de armazenamento ou de conceitos.
+4. Aguarde o GitHub Pages publicar e recarregue a página.
+5. Abra Comparar: o acervo oferece 30 pares curados com referências oficiais,
+   cinco tipos de comparação e sugestões pelo conceito central. A comparação
+   livre permanece disponível e explicita quando não há relação curada.
+6. Em Flashcards, Relacional usa todos os pares curados ativos; Diferencial
+   usa os pares diferenciais e de oposição. Para o administrador, pelo menos
+   um dos conceitos do par precisa corresponder aos filtros de importância,
+   confiança, interesse e categoria. O outro conceito deve estar ativo.
+   As classificações mostradas referem-se ao verbete elegível; notas, revisão
+   e intervalo de repetição do par têm uma chave própria no mesmo registro
+   sincronizado. Os intervalos de conceitos individuais não são alterados.
+   A compreensão pessoal do par fica privada, tal como as notas dos verbetes.
+   O acervo é editorial, não gera relações automaticamente. Para acrescentar
+   pares, edite comparisons.js preservando os identificadores existentes.
+
+## Instalação inicial / versões anteriores
 
 1. Não exclua sua conta Supabase, o banco nem os dados locais do navegador.
    Guarde um backup completo se já tiver um. O UID de proprietário é o mesmo da 8.0.
@@ -21,7 +43,7 @@ temporário (OTP), sem senha. Preserva o tema, o acervo e o armazenamento da 8.0
    O SMTP padrão serve para testes, tem restrições de destinatário e envio
    (2 mensagens/hora conforme documentação atual). Acesso público não depende
    de e-mail; para maior confiabilidade da administração, configure SMTP próprio.
-5. Descompacte os oito arquivos na raiz do repositório GitHub existente. Substitua
+5. Em instalação inicial, reúna todos os arquivos do aplicativo na raiz do repositório GitHub existente. Substitua
    os arquivos de mesmo nome em um commit. Não delete os demais arquivos.
    Aguarde o GitHub Pages e recarregue a mesma URL de sempre.
 6. O dicionário abre sem login. No rodapé, expanda “Acesso administrativo”,

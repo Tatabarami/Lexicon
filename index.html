@@ -4,13 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon — Learning Pythonics</title>
-<link rel="stylesheet" href="style.css?v=10.0">
+<link rel="stylesheet" href="style.css?v=10.1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="auth.js?v=8.1.1" defer></script>
 <script src="sync.js?v=10.0" defer></script>
 <script src="graph.js?v=10.0" defer></script>
 <script src="learning.js?v=10.0" defer></script>
-<script src="script.js?v=10.0" defer></script>
+<script src="comparisons.js?v=10.1" defer></script>
+<script src="script.js?v=10.1" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -64,13 +65,13 @@
 <div id="results"></div>
 </section>
 <section id="flashcards" hidden>
-<p data-owner-only class="muted">Os conceitos ativos com qualquer nível de importância entram automaticamente aqui. Remova a classificação para retirá-los dos flashcards.</p>
+<p data-owner-only class="muted">Os conceitos ativos com qualquer nível de importância entram automaticamente aqui. Remova a classificação para retirá-los dos flashcards. Nos modos Relacional e Diferencial, use pares curados com ao menos um conceito que atende aos filtros.</p>
 <div class="filter"><label for="study-category">Categoria</label><select id="study-category"><option value="">Todas</option></select></div>
 <div data-owner-only class="filter"><label for="study-importance">Importância</label><select id="study-importance"><option value="">Todas as classificações</option><option value="5">Prioridade</option><option value="4">Necessário</option><option value="3">Importante</option><option value="2">Útil</option><option value="1">Curioso</option></select></div>
 <div data-owner-only class="filter"><label for="study-interest">Interesse pessoal</label><select id="study-interest"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1 · Muito baixo</option><option value="2">2 · Baixo</option><option value="3">3 · Moderado</option><option value="4">4 · Alto</option><option value="5">5 · Muito alto</option></select></div>
 <div data-owner-only class="filter"><label for="study-confidence">Confiança</label><select id="study-confidence"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
 <div data-owner-only class="filter"><label for="study-order">Ordem</label><select id="study-order"><option value="manual">Alfabética</option><option value="importance" selected>Importância</option><option value="confidence">Menor confiança</option><option value="interest">Maior interesse pessoal</option><option value="adaptive">Revisão adaptativa</option></select></div>
-<div class="study-summary" data-owner-only><div><strong id="due-count">0</strong><small>Para revisar</small></div><div><strong id="studied-count">0</strong><small>Já estudados</small></div><div><strong id="total-count">0</strong><small>Classificados</small></div></div>
+<div class="study-summary" data-owner-only><div><strong id="due-count">0</strong><small>Para revisar</small></div><div><strong id="studied-count">0</strong><small>Já estudados</small></div><div><strong id="total-count">0</strong><small>Cartões da seleção</small></div></div>
 <div class="between"><label data-owner-only for="study-mode" class="sr-only">Modo de estudo</label><select data-owner-only id="study-mode"><option value="due">Revisão programada</option><option value="all" selected>Todos os classificados</option></select><button id="shuffle" class="secondary">Embaralhar</button></div>
 <div class="filter"><label for="study-format">Modalidade</label><select id="study-format"><option value="definition">Definição</option><option value="inverse">Inversa</option><option value="relational">Relacional</option><option value="differential">Diferencial</option><option value="applied">Aplicada</option><option value="inferential">Inferencial</option><option value="explanatory">Explicativa</option></select></div>
 <p class="muted" id="progress" aria-live="polite"></p>
@@ -111,7 +112,15 @@
 <div id="graph-connections"></div>
 </section>
 <section id="compare" hidden>
-<div class="compare-selectors"><label for="compare-a">Conceito A</label><label for="compare-b">Conceito B</label><select id="compare-a"></select><select id="compare-b"></select></div>
+<h2>Comparar conceitos</h2>
+<div class="compare-selectors">
+<div><label for="compare-mode">Modo</label><select id="compare-mode"><option value="guided">Comparação guiada</option><option value="free">Comparação livre</option></select></div>
+<div id="compare-kind-wrap"><label for="compare-kind">Tipo de relação</label><select id="compare-kind"><option value="">Todos os tipos</option><option value="differential">Diferencial</option><option value="complementary">Complementar</option><option value="hierarchical">Hierárquica</option><option value="processual">Processual</option><option value="opposition">Oposição</option></select></div>
+<div><label for="compare-a">Conceito central</label><select id="compare-a"></select></div>
+<div><label for="compare-b">Comparar com</label><select id="compare-b"></select></div>
+</div>
+<div id="compare-suggestions"></div>
+<details class="comparison-catalog"><summary id="compare-count">Acervo de comparações</summary><div id="compare-catalog"></div></details>
 <div id="compare-result"></div>
 </section>
 <section data-owner-only id="matrix" hidden>

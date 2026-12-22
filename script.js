@@ -1,4 +1,4 @@
-/* Lexicon — versão 10.0
+/* Lexicon — versão 10.1
  * Compatível com o armazenamento das versões 5 e 6.
  * Mantém a chave de armazenamento das versões anteriores.
  */
@@ -8,6 +8,7 @@
 const KEY = "lexicon-learning-pythonics-v2";
 const DAY = 86400000;
 const L = window.LexiconLearning;
+const C = window.LexiconComparisons;
 const $ = id => document.getElementById(id);
 const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const norm = value => String(value == null ? "" : value)
@@ -421,38 +422,88 @@ function personalNote(c){
   },"secondary");
   root.append(field,save,status,history);showHistory();return root;
 }
-function openComparison(a,b){comparePair=[a,b];$("compare-a").value="";$("compare-b").value="";selectMode("compare");}
+function curatedPairs(){return C.all.filter(r=>activeIds.has(r.a)&&activeIds.has(r.b));}
+function openComparison(a,b){
+  comparePair=[a,b];
+  $("compare-a").value="";$("compare-b").value="";
+  $("compare-mode").value=C.find(a,b)?"guided":"free";
+  $("compare-kind").value="";
+  selectMode("compare");
+}
 let comparePair=[];
+function comparisonSources(r){
+  const p=el("div",undefined,"comparison-sources");
+  p.append(el("span","Documentação oficial do Python · ","muted"),sourceLine(r.source));
+  if(r.extraSource)p.append(sourceLine(r.extraSource));
+  return p;
+}
 function renderCompare(){
-  const a=$("compare-a"),b=$("compare-b"),result=$("compare-result");
+  const a=$("compare-a"),b=$("compare-b"),result=$("compare-result"),suggestions=$("compare-suggestions"),catalog=$("compare-catalog");
+  const guided=$("compare-mode").value!=="free",kind=$("compare-kind").value;
+  $("compare-kind-wrap").hidden=!guided;
   let x=a.value||comparePair[0]||"parameter",y=b.value||comparePair[1]||"function-argument";
-  a.replaceChildren(...concepts.map(c=>new Option(c.term,c.id)));b.replaceChildren(...concepts.map(c=>new Option(c.term,c.id)));
-  if(!activeIds.has(x))x=concepts[0]?.id||"";if(!activeIds.has(y))y=concepts.find(c=>c.id!==x)?.id||x;
-  a.value=x;b.value=y;comparePair=[x,y];result.replaceChildren();
-  const first=conceptById.get(x),second=conceptById.get(y);if(!first||!second)return;
-  if(x===y){result.append(el("p","Escolha dois conceitos diferentes.","muted"));return;}
+  a.replaceChildren(...concepts.map(c=>new Option(c.term,c.id)));
+  if(!activeIds.has(x))x=concepts[0]?.id||"";
+  const rows=curatedPairs().filter(r=>!guided||!kind||r.kind===kind);
+  const matches=rows.filter(r=>r.a===x||r.b===x);
+  const options=guided?matches.map(r=>conceptById.get(C.other(r,x))):concepts.filter(c=>c.id!==x);
+  b.replaceChildren(...options.map(c=>new Option(c.term,c.id)));
+  if(!options.some(c=>c.id===y))y=options[0]?.id||"";
+  if(!options.length)b.replaceChildren(new Option("Sem comparação disponível",""));
+  a.value=x;b.value=y;b.disabled=!options.length;comparePair=[x,y];
+  result.replaceChildren();suggestions.replaceChildren();catalog.replaceChildren();
+  $("compare-count").textContent="Acervo de comparações ("+rows.length+")";
+  for(const r of rows){
+    const item=el("div",undefined,"comparison-catalog-row");
+    item.append(button(C.title(r,conceptById),()=>openComparison(r.a,r.b)),el("small",C.kinds[r.kind]+" · "+r.dimension,"muted"));
+    catalog.append(item);
+  }
+  if(!rows.length)catalog.append(el("p","Nenhum par nesta seleção.","muted"));
+  if(guided){
+    if(matches.length){
+      suggestions.append(el("p","Comparações sugeridas","muted"));
+      const group=el("div",undefined,"comparison-suggestions");
+      for(const r of matches){
+        const other=C.other(r,x),link=button(conceptById.get(other).term+" · "+C.kinds[r.kind],()=>{b.value=other;renderCompare();},"comparison-chip");
+        link.setAttribute("aria-pressed",String(other===y));group.append(link);
+      }
+      suggestions.append(group);
+    }else{
+      suggestions.append(el("p","Nenhuma comparação curada para este conceito e tipo. Escolha outro conceito, altere o tipo ou use a comparação livre.","muted"),button("Comparar livremente",()=>{$("compare-mode").value="free";renderCompare();}));
+    }
+  }
+  const first=conceptById.get(x),second=conceptById.get(y);if(!first||!second||x===y)return;
+  const r=C.find(x,y);
+  if(r){
+    const heading=el("div",undefined,"comparison-heading");
+    heading.append(el("small",C.kinds[r.kind],"comparison-kind"),el("h3",r.dimension));
+    result.append(heading);
+  }
   const row=el("div",undefined,"comparison-grid");
   for(const c of [first,second]){
     const box=el("article",undefined,"comparison-item");
-    box.append(el("h2",c.term),el("p",readableDefinition(c.definition)||"Definição pendente."));
-    const layers=definitionLayers(c);if(layers)box.append(layers);
-    if(c.example)box.append(el("p",c.example,"example"));
+    box.append(el("h2",c.term),el("p",r?(c.id===r.a?r.aText:r.bText):readableDefinition(c.definition)||"Definição pendente."));
+    if(r){const def=el("details",undefined,"definition-layer");def.append(el("summary","Consultar definição do verbete"),el("p",readableDefinition(c.definition)||"Definição pendente."));const layers=definitionLayers(c);if(layers)def.append(layers);box.append(def);}
+    else{const layers=definitionLayers(c);if(layers)box.append(layers);if(c.example)box.append(el("p",c.example,"example"));}
     box.append(button("Abrir verbete",()=>showConcept(c.id)));
     row.append(box);
   }
   result.append(row);
-  const links=[];
-  for(const [from,to] of [[first,second],[second,first]]){
-    if(!from.related.includes(to.id))continue;
-    const manual=ownerMode?local.learning.types[from.id+"|"+to.id]?.type:undefined;
-    const type=window.LexiconGraph?.annotation(from.id,to.id,manual)?.type;
-    links.push(from.term+" → "+to.term+" · "+(type?L.TYPES[type]:"Associação não classificada"));
-  }
   const panel=el("div",undefined,"comparison-distinction");
-  panel.append(el("h3","Relação registrada"));
-  if(links.length)for(const link of links)panel.append(el("p",link));
-  else panel.append(el("p","Ainda não há relação direta cadastrada.","muted"));
-  panel.append(el("p","Compare natureza, função e mecanismo usando as duas definições, sem pressupor que sejam opostas.","muted"));
+  if(r){
+    panel.append(el("h3","O que têm em comum"),el("p",r.common),el("h3","Como se distinguem e se relacionam"),el("p",r.relation),comparisonSources(r));
+    if(ownerMode)panel.append(personalNote({id:C.key(r),term:C.title(r,conceptById)}));
+  }else{
+    panel.append(el("h3","Comparação livre"),el("p","Este par ainda não possui comparação curada. As definições são exibidas lado a lado, sem inferir uma relação entre elas.","muted"));
+    const links=[];
+    for(const [from,to] of [[first,second],[second,first]]){
+      if(!from.related.includes(to.id))continue;
+      const manual=ownerMode?local.learning.types[from.id+"|"+to.id]?.type:undefined;
+      const type=window.LexiconGraph?.annotation(from.id,to.id,manual)?.type;
+      links.push(from.term+" → "+to.term+" · "+(type?L.TYPES[type]:"Associação não classificada"));
+    }
+    if(links.length){panel.append(el("h3","Conexões cadastradas na rede"));for(const link of links)panel.append(el("p",link));}
+  }
   result.append(panel);
 }
 function weekStart(at){const d=new Date(at);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime();}
@@ -495,7 +546,7 @@ function renderEvolution(){
   cal.append(el("p",high.length?"Das "+high.length+" revisões iniciadas com confiança 4 ou 5, "+missed.length+" foram marcadas como difíceis ou não lembradas.":"Ainda não há revisões com confiança 4 ou 5.","muted"));
   const gaps=new Map();
   for(const r of missed)gaps.set(r.id,(gaps.get(r.id)||0)+1);
-  for(const [id,n] of [...gaps].sort((a,b)=>b[1]-a[1]).slice(0,15)){const c=conceptById.get(id);if(c){const row=el("div",undefined,"between");row.append(button(c.term,()=>showConcept(id)),el("span",n+" revisões","muted"));cal.append(row);}}
+  for(const [id,n] of [...gaps].sort((a,b)=>b[1]-a[1]).slice(0,15)){const c=conceptById.get(id),r=C.byKey(id);if(c||(r&&activeIds.has(r.a)&&activeIds.has(r.b))){const row=el("div",undefined,"between");row.append(button(r?C.title(r,conceptById):c.term,()=>r?openComparison(r.a,r.b):showConcept(id)),el("span",n+" revisões","muted"));cal.append(row);}}
   const changes=[...state.ratings].sort((a,b)=>b.at-a.at);
   if(!changes.length)ratings.append(el("p","As próximas avaliações ficarão registradas aqui.","muted"));
   else{
@@ -504,11 +555,19 @@ function renderEvolution(){
   }
 }
 function currentProgress(id){return owns(local.progress,id)?local.progress[id]:null;}
-function due(c,now=Date.now()){const p=currentProgress(c.id);return !p||p.due<=now;}
+function reviewId(c){return c.reviewKey||c.id;}
+function due(c,now=Date.now()){const p=currentProgress(reviewId(c));return !p||p.due<=now;}
 function studyConcepts(){
   const cat=$("study-category").value;if(!ownerMode)return concepts.filter(c=>!cat||c.category===cat);
   const imp=$("study-importance").value,conf=$("study-confidence").value,interest=$("study-interest").value;
   return concepts.filter(c=>importanceFor(c.id)>0&&(!cat||c.category===cat)&&(!imp||importanceFor(c.id)===Number(imp))&&(!conf||confidenceFor(c.id)===Number(conf))&&(!interest||interestFor(c.id)===Number(interest)));
+}
+function studyCards(){
+  const list=studyConcepts(),format=studyFormat();
+  if(format!=="relational"&&format!=="differential")return list;
+  const eligible=new Map(list.map(c=>[c.id,c]));
+  return curatedPairs().filter(r=>format==="relational"||["differential","opposition"].includes(r.kind))
+    .map(r=>{const anchor=eligible.get(r.a)||eligible.get(r.b);return anchor?{...anchor,comparison:r,reviewKey:C.key(r)}:null;}).filter(Boolean);
 }
 function needOrder(a,b) {
   const scoreA = needFor(a.id), scoreB = needFor(b.id);
@@ -517,7 +576,7 @@ function needOrder(a,b) {
 }
 function applyStudyOrder(list){
   const order=$("study-order").value;
-  if(order==="adaptive"){const scores=new Map(list.map(c=>[c.id,L.priority(local.learning,currentProgress(c.id),c.id,importanceFor(c.id),confidenceFor(c.id),interestFor(c.id))]));list.sort((a,b)=>scores.get(b.id)-scores.get(a.id)||collator.compare(a.term,b.term));}
+  if(order==="adaptive"){const scores=new Map(list.map(c=>[reviewId(c),L.priority(local.learning,currentProgress(reviewId(c)),reviewId(c),importanceFor(c.id),confidenceFor(c.id),interestFor(c.id))]));list.sort((a,b)=>scores.get(reviewId(b))-scores.get(reviewId(a))||collator.compare(a.term,b.term));}
   if(order==="importance")list.sort((a,b)=>importanceFor(b.id)-importanceFor(a.id)||collator.compare(a.term,b.term));
   if(order==="interest")list.sort((a,b)=>interestFor(b.id)-interestFor(a.id)||importanceFor(b.id)-importanceFor(a.id)||collator.compare(a.term,b.term));
   if(order==="confidence")list.sort((a,b)=>(confidenceFor(a.id)||6)-(confidenceFor(b.id)||6)||collator.compare(a.term,b.term));
@@ -560,9 +619,9 @@ function renderMatrix(){
   root.append(unknown);
 }
 function stats(){
-  const list=studyConcepts();
+  const list=studyCards();
   $("due-count").textContent=list.filter(c=>due(c)).length;
-  $("studied-count").textContent=list.filter(c=>currentProgress(c.id)).length;
+  $("studied-count").textContent=list.filter(c=>currentProgress(reviewId(c))).length;
   $("total-count").textContent=list.length;
 }
 function delayFor(grade,id){
@@ -573,13 +632,13 @@ function delayFor(grade,id){
   return Math.min(365,Math.max(3,Math.ceil(interval*2.5)));
 }
 function resetQueue(shuffle=false){
-  const list=studyConcepts();
+  const list=studyCards();
   queue=applyStudyOrder(list.filter(c=>$("study-mode").value==="all"||due(c)));
   if(shuffle)for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}
   position=0;revealed=false;resetRecall();renderCard();
 }
 function cardRatingChanged(c){
-  if(!studyConcepts().some(x=>x.id===c.id)){
+  if(!studyCards().some(x=>reviewId(x)===reviewId(c)&&x.id===c.id)){
     queue.splice(position,1);
     position=Math.min(position,Math.max(0,queue.length-1));
     revealed=false;resetRecall();
@@ -601,31 +660,40 @@ function renderCard(){
   $("card-interest").hidden=!c||!ownerMode;$("card-interest").replaceChildren();if(c&&ownerMode)$("card-interest").append(interestControl(c,()=>cardRatingChanged(c)));
   $("card-confidence").hidden=!c||!ownerMode;$("card-confidence").replaceChildren();
   if(c&&ownerMode)$("card-confidence").append(confidenceControl(c,()=>cardRatingChanged(c)));
-  $("grades").hidden=!ownerMode||!c||!revealed||!c.definition;
+  $("grades").hidden=!ownerMode||!c||!revealed||(!c.definition&&!c.comparison);
   $("prev").disabled=!c||position===0;$("next").disabled=!c||position===queue.length-1;
   $("shuffle").disabled=queue.length<2;
   $("progress").textContent=c?`${position+1} de ${queue.length}`:"0 cartões";
-  if(!c){$("empty").textContent=!studyConcepts().length?"Nenhum conceito ativo corresponde a estes filtros. Classifique a importância no Dicionário ou altere os filtros.":$("study-mode").value==="due"?"Sem cartões pendentes nesta seleção. Você pode estudar todos os conceitos ou voltar mais tarde.":"Sem conceitos nesta categoria.";return;}
+  if(!c){$("empty").textContent=!studyCards().length&&["relational","differential"].includes(studyFormat())?"Não há comparações curadas disponíveis para estes filtros. Altere os filtros ou a modalidade; como administrador, classifique a importância de pelo menos um conceito do par.":!studyConcepts().length?"Nenhum conceito ativo corresponde a estes filtros. Classifique a importância no Dicionário ou altere os filtros.":$("study-mode").value==="due"?"Sem cartões pendentes nesta seleção. Você pode estudar todos os conceitos ou voltar mais tarde.":"Sem conceitos nesta categoria.";return;}
   const formatMode=studyFormat();
-  const prompt=L.prompt(c,formatMode,new Map(concepts.map(item=>[item.id,item])));
+  const prompt=c.comparison?C.prompt(c.comparison,conceptById,formatMode):L.prompt(c,formatMode,conceptById);
   $("face").textContent=revealed?"RESPOSTA DE REFERÊNCIA":L.MODES[formatMode].toUpperCase();
   $("card-text").textContent=revealed?prompt.answer:prompt.question;
   $("card-example").textContent=revealed&&formatMode==="definition"?c.example:"";
   $("hint").textContent=revealed?"Toque para voltar à pergunta":"Toque para revelar a resposta";
   if(revealed&&prompt.detail)$("card-layers").prepend(el("p",prompt.detail,"muted"));
   if(revealed&&prompt.pair)$("card-layers").append(button("Comparar conceitos",()=>openComparison(c.id,prompt.pair.id)));
-  if(revealed&&ownerMode)$("card-layers").append(personalNote(c));
+  if(c.comparison){
+    if(ownerMode)$("card-importance").prepend(el("p","Classificações do verbete "+c.term+" · revisão registrada para o par.","muted"));
+    if(revealed){
+      $("card-layers").prepend(comparisonSources(c.comparison));
+      $("card-layers").append(button("Abrir comparação completa",()=>openComparison(c.comparison.a,c.comparison.b)));
+      const other=conceptById.get(C.other(c.comparison,c.id)),detail=el("details",undefined,"definition-layer");
+      if(other){detail.append(el("summary","Consultar explicações de "+other.term),el("p",readableDefinition(other.definition)||"Definição pendente."));const layers=definitionLayers(other,true);if(layers)detail.append(layers);$("card-layers").append(detail);}
+      if(ownerMode)$("card-layers").append(personalNote({id:reviewId(c),term:C.title(c.comparison,conceptById)}));
+    }
+  }else if(revealed&&ownerMode)$("card-layers").append(personalNote(c));
   const format=n=>n+" "+(n===1?"dia":"dias");
-  $("hard-delay").textContent=format(delayFor("hard",c.id));
-  $("good-delay").textContent=format(delayFor("good",c.id));
+  $("hard-delay").textContent=format(delayFor("hard",reviewId(c)));
+  $("good-delay").textContent=format(delayFor("good",reviewId(c)));
 }
 function move(delta){const next=position+delta;if(next>=0&&next<queue.length){position=next;revealed=false;resetRecall();renderCard();}}
 function grade(value){
   if(!ownerMode||!Object.hasOwn(L.GRADE,value))return;
-  const c=queue[position];if(!c||!revealed||!c.definition)return;
-  const interval=delayFor(value,c.id);
-  local.progress[c.id]={interval,due:Date.now()+interval*DAY};
-  L.recordReview(local.learning,c.id,value,studyFormat(),confidenceFor(c.id),importanceFor(c.id),interestFor(c.id));
+  const c=queue[position];if(!c||!revealed||(!c.definition&&!c.comparison))return;
+  const interval=delayFor(value,reviewId(c));
+  local.progress[reviewId(c)]={interval,due:Date.now()+interval*DAY};
+  L.recordReview(local.learning,reviewId(c),value,studyFormat(),confidenceFor(c.id),importanceFor(c.id),interestFor(c.id));
   persist();
   queue.splice(position,1);position=Math.min(position,Math.max(0,queue.length-1));revealed=false;resetRecall();renderCard();
 }
@@ -696,7 +764,7 @@ const REQUIRED_IDS = [
   "matrix-category", "matrix-interest", "matrix-table", "matrix-detail", "matrix-ranking",
   "study-category", "study-importance", "study-confidence", "study-interest", "study-order",
   "study-mode", "due-count", "studied-count", "total-count", "card", "empty",
-  "study-format", "recall-panel", "recall-answer", "compare-a", "compare-b", "compare-result", "evolution-summary", "evolution-chart", "evolution-mastery", "evolution-calibration", "evolution-ratings", "restart", "card-layers", "card-importance", "card-interest", "card-confidence", "grades",
+  "study-format", "recall-panel", "recall-answer", "compare-a", "compare-b", "compare-result", "compare-mode", "compare-kind", "compare-kind-wrap", "compare-count", "compare-catalog", "compare-suggestions", "evolution-summary", "evolution-chart", "evolution-mastery", "evolution-calibration", "evolution-ratings", "restart", "card-layers", "card-importance", "card-interest", "card-confidence", "grades",
   "prev", "next", "shuffle", "progress", "face", "card-text", "card-example",
   "hint", "hard-delay", "good-delay", "relation-options", "editor", "edit-id",
   "save", "term", "definition", "deep-definition", "reference-definition",
@@ -748,7 +816,7 @@ function bindEvents() {
     $("search").focus();
   });
   on("study-format","change",()=>resetQueue());
-  on("compare-a","change",renderCompare);on("compare-b","change",renderCompare);
+  for(const id of ["compare-a","compare-b","compare-kind","compare-mode"])on(id,"change",renderCompare);
   on("shuffle", "click", () => resetQueue(true));
   on("restart", "click", () => resetQueue());
   on("card", "click", () => {
