@@ -1,4 +1,4 @@
-/* Lexicon 8.1 — public reading, verified owner access via email OTP */
+/* Lexicon 8.1.1 — public reading, verified owner access via email OTP */
 (function(){
 "use strict";
 const PROJECT_URL="https://gonyshbafxtjjargilcx.supabase.co";
@@ -67,7 +67,7 @@ $("otp-verify").addEventListener("submit",event=>{
   event.preventDefault();
   action(async()=>{
     const token=$("admin-code").value.trim();
-    if(!requestedEmail||!/^\d{6}$/.test(token))throw new Error("Informe os seis dígitos recebidos por e-mail.");
+    if(!requestedEmail||!/^\d{6,8}$/.test(token))throw new Error("Informe o código de 6 a 8 dígitos recebido por e-mail.");
     message("Verificando código…");
     const {error}=await client.auth.verifyOtp({email:requestedEmail,token,type:"email"});
     if(error)throw error;

@@ -1,6 +1,6 @@
 # Lexicon — Learning Pythonics: A Relational Approach
 
-Versão 8.1 — leitura pública sem cadastro, acesso administrativo por código
+Versão 8.1.1 — leitura pública sem cadastro, acesso administrativo por código
 temporário (OTP), sem senha. Preserva o tema, o acervo e o armazenamento da 8.0.
 
 ## Atualização
@@ -17,7 +17,7 @@ temporário (OTP), sem senha. Preserva o tema, o acervo e o armazenamento da 8.0
    Salve. Não inclua a variável ConfirmationURL nesse modelo.
 4. Em Authentication > Sign In / Providers, mantenha Email habilitado, desative
    novos cadastros e login anônimo, e mantenha a confirmação de e-mail ativada.
-   Use OTP de seis dígitos (padrão). A conta original já está confirmada.
+   Use o comprimento de OTP configurado no Supabase (6 a 8 dígitos aceitos pelo Lexicon). A conta original já está confirmada.
    O SMTP padrão serve para testes, tem restrições de destinatário e envio
    (2 mensagens/hora conforme documentação atual). Acesso público não depende
    de e-mail; para maior confiabilidade da administração, configure SMTP próprio.
@@ -25,7 +25,7 @@ temporário (OTP), sem senha. Preserva o tema, o acervo e o armazenamento da 8.0
    os arquivos de mesmo nome em um commit. Não delete os demais arquivos.
    Aguarde o GitHub Pages e recarregue a mesma URL de sempre.
 6. O dicionário abre sem login. No rodapé, expanda “Acesso administrativo”,
-   informe seu e-mail original, aguarde o código e digite os seis dígitos.
+   informe seu e-mail original, aguarde o código e digite todos os dígitos recebidos.
    O aplicativo verifica a sessão e o UID por RPC, recarrega a página e
    recupera sua cópia local e dados sincronizados. Confira Administrador e
    Gerenciar, suas classificações e o estado Sincronizado. A opção Sair

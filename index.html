@@ -6,7 +6,7 @@
 <title>Lexicon — Learning Pythonics</title>
 <link rel="stylesheet" href="style.css?v=8.1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="auth.js?v=8.1" defer></script>
+<script src="auth.js?v=8.1.1" defer></script>
 <script src="sync.js?v=8.1" defer></script>
 <script src="script.js?v=8.1" defer></script>
 </head>
@@ -127,7 +127,7 @@
 </form>
 <form id="otp-verify" hidden>
 <label for="admin-code">Código recebido por e-mail</label>
-<input id="admin-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+<input id="admin-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required>
 <button type="submit" class="primary" disabled>Entrar</button>
 <button type="button" id="otp-back" class="textbutton">Trocar e-mail ou solicitar outro código</button>
 </form>
