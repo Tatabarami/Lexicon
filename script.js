@@ -1,4 +1,4 @@
-/* Lexicon — versão 10.1
+/* Lexicon — versão 10.2
  * Compatível com o armazenamento das versões 5 e 6.
  * Mantém a chave de armazenamento das versões anteriores.
  */
@@ -300,14 +300,15 @@ function button(text,action,cls="textbutton"){
   const b=el("button",text,cls);b.type="button";b.addEventListener("click",action);return b;
 }
 function selectMode(next) {
-  if(!ownerMode&&next!=="dictionary"&&next!=="flashcards"&&next!=="graph"&&next!=="compare")return;
+  if(!ownerMode&&next!=="dictionary"&&next!=="flashcards"&&next!=="graph"&&next!=="compare"&&next!=="representations")return;
   mode=next;
-  for(const id of ["dictionary","flashcards","graph","compare","matrix","evolution","manage"])$(id).hidden=id!==next;
+  for(const id of ["dictionary","flashcards","graph","compare","representations","matrix","evolution","manage"])$(id).hidden=id!==next;
   document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===next)));
   if(next==="dictionary")renderDictionary();
   if(next==="flashcards")resetQueue();
   if(next==="matrix")renderMatrix();
   if(next==="compare")renderCompare();
+  if(next==="representations")renderRepresentations();
   if(next==="evolution")renderEvolution();
   if(next==="graph"){if(graph)graph.render();else note("Não foi possível carregar a rede de conhecimento. Confira graph.js.");}
 }
@@ -378,6 +379,7 @@ function renderDictionary(focusLetter=false){
     const actions=el("div",undefined,"entry-actions");
     if(ownerMode&&!activeIds.has(c.id))actions.append(button("Reativar",()=>reactivate(c)));
     if(ownerMode)actions.append(button("Editar",()=>openEditor(c)));
+    if(window.LexiconRepresentations?.get(c.id)&&activeIds.has(c.id))actions.append(button("Ver código",()=>openRepresentation(c.id)));
     head.append(title,actions);
     article.append(head,el("p",readableDefinition(c.definition)||"Definição pendente",c.definition?"":"pending"));
     const layers=definitionLayers(c);if(layers)article.append(layers);
@@ -421,6 +423,52 @@ function personalNote(c){
     if(L.addNote(local.learning,c.id,value)){const ok=persist();status.textContent=ok?"Formulação salva.":"Não foi possível confirmar o salvamento. Exporte um backup.";showHistory();}
   },"secondary");
   root.append(field,save,status,history);showHistory();return root;
+}
+// Public, immutable example corpus. No change to private storage or sync.
+let representationFocus="";
+const tokenLabels={keyword:"Palavra-chave",name:"Nome / identificador",number:"Literal numérico",string:"Literal de string ou bytes",operator:"Operador simbólico ou atribuição",delimiter:"Delimitador",comment:"Comentário",plain:""};
+function openRepresentation(id){
+  representationFocus=id;
+  $("representation-search").value="";
+  $("representation-concept").value="";
+  selectMode("representations");
+}
+function renderRepresentations(){
+  const data=window.LexiconRepresentations,root=$("representation-result"),field=$("representation-concept");
+  if(!data){root.replaceChildren(el("p","Não foi possível carregar representations.js. Confira os arquivos da atualização.","muted"));return;}
+  const q=norm($("representation-search").value.trim());
+  const list=concepts.filter(c=>!q||norm(c.term+" "+c.id+" "+c.category).includes(q));
+  const selected=field.value||representationFocus;
+  field.replaceChildren(...list.map(c=>new Option(c.term+(data.get(c.id)?"":" (sem exemplos)"),c.id)));
+  const id=list.some(c=>c.id===selected)?selected:list.find(c=>c.id==="parameter")?.id||list[0]?.id||"";
+  field.value=id;field.disabled=!id;representationFocus=id;
+  const covered=concepts.filter(c=>data.get(c.id)).length;
+  $("representation-count").textContent=covered+" conceitos ativos com exemplos · "+list.length+" nesta seleção";
+  root.replaceChildren();
+  const c=conceptById.get(id);if(!c){root.append(el("p","Nenhum conceito encontrado.","muted"));return;}
+  const items=data.get(id);
+  const head=el("div",undefined,"representation-heading");
+  head.append(el("h3",c.term),button("Abrir verbete",()=>showConcept(id)));root.append(head);
+  if(!items){root.append(el("p","Este conceito ainda não tem representações curadas.","muted"));return;}
+  root.append(el("p",readableDefinition(c.definition)||"Definição pendente."));
+  for(const [index,item] of items.entries()){
+    const article=el("article",undefined,"representation-example");
+    article.append(el("h4","Situação "+(index+1)+" · "+item.title));
+    const pre=el("pre",undefined,"representation-code");pre.tabIndex=0;pre.setAttribute("aria-label","Código Python: "+item.title);
+    const code=el("code");
+    for(const [kind,value] of item.tokens){
+      const span=el("span",value,"tok-"+kind);
+      if(tokenLabels[kind])span.title=tokenLabels[kind];
+      code.append(span);
+    }
+    pre.append(code);article.append(pre);
+    const copy=button("Copiar código",async()=>{
+      try{await navigator.clipboard.writeText(item.tokens.map(t=>t[1]).join(""));copy.textContent="Copiado";}
+      catch(_){copy.textContent="Selecione e copie o código";}
+    });article.append(copy);root.append(article);
+  }
+  const source=sourceLine(c.referenceSource||c.deepSource);
+  if(source)root.append(source);
 }
 function curatedPairs(){return C.all.filter(r=>activeIds.has(r.a)&&activeIds.has(r.b));}
 function openComparison(a,b){
@@ -764,7 +812,7 @@ const REQUIRED_IDS = [
   "matrix-category", "matrix-interest", "matrix-table", "matrix-detail", "matrix-ranking",
   "study-category", "study-importance", "study-confidence", "study-interest", "study-order",
   "study-mode", "due-count", "studied-count", "total-count", "card", "empty",
-  "study-format", "recall-panel", "recall-answer", "compare-a", "compare-b", "compare-result", "compare-mode", "compare-kind", "compare-kind-wrap", "compare-count", "compare-catalog", "compare-suggestions", "evolution-summary", "evolution-chart", "evolution-mastery", "evolution-calibration", "evolution-ratings", "restart", "card-layers", "card-importance", "card-interest", "card-confidence", "grades",
+  "study-format", "recall-panel", "recall-answer", "compare-a", "compare-b", "compare-result", "compare-mode", "compare-kind", "compare-kind-wrap", "compare-count", "compare-catalog", "compare-suggestions", "representations", "representation-search", "representation-concept", "representation-result", "representation-count", "evolution-summary", "evolution-chart", "evolution-mastery", "evolution-calibration", "evolution-ratings", "restart", "card-layers", "card-importance", "card-interest", "card-confidence", "grades",
   "prev", "next", "shuffle", "progress", "face", "card-text", "card-example",
   "hint", "hard-delay", "good-delay", "relation-options", "editor", "edit-id",
   "save", "term", "definition", "deep-definition", "reference-definition",
@@ -817,6 +865,8 @@ function bindEvents() {
   });
   on("study-format","change",()=>resetQueue());
   for(const id of ["compare-a","compare-b","compare-kind","compare-mode"])on(id,"change",renderCompare);
+  on("representation-search","input",renderRepresentations);
+  on("representation-concept","change",renderRepresentations);
   on("shuffle", "click", () => resetQueue(true));
   on("restart", "click", () => resetQueue());
   on("card", "click", () => {
@@ -879,6 +929,7 @@ function applyCloudState(value) {
   else if (mode === "matrix") renderMatrix();
   else if (mode === "graph"&&graph) graph.render();
   else if (mode === "compare") renderCompare();
+  else if (mode === "representations") renderRepresentations();
   else if (mode === "evolution") renderEvolution();
   // Do not reset a form the user might be editing.
   stats();

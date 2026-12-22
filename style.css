@@ -453,3 +453,30 @@ footer p { font-size:.78rem; margin:.2rem 0; }
 .comparison-kind {color:var(--accent);font-size:.76rem;letter-spacing:.03em}
 .comparison-sources {display:flex;align-items:baseline;flex-wrap:wrap;gap:.5rem;margin:1rem 0;font-size:.8rem}
 @media(max-width:560px){.compare-selectors {grid-template-columns:minmax(0,1fr)}}
+
+/* 10.2 — formal representations and accessible token colors. */
+.representation-selectors {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;margin:1rem 0}
+.representation-selectors label {display:block;color:var(--muted);font-size:.8rem;margin-bottom:.35rem}
+.representation-selectors input,.representation-selectors select {width:100%;min-width:0;max-width:none}
+.representation-heading {display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:1.1rem}
+.representation-heading h3 {font-size:1.45rem;margin:0}
+.representation-example {margin:1.25rem 0 1.5rem;border-bottom:1px solid var(--line);padding-bottom:.85rem}
+.representation-example h4 {font-size:.9rem;font-weight:600;margin-bottom:.55rem}
+.representation-code {background:#f8f2e7;border:1px solid #dcd0be;border-radius:.4rem;padding:1rem;overflow-x:auto;white-space:pre;line-height:1.65;tab-size:4;margin:.4rem 0 .55rem;color:#372c23;font-size:.91rem;max-width:100%}
+.representation-code code,.token-legend code {font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+.representation-code code {white-space:pre;font-size:inherit;background:transparent;padding:0}
+.tok-keyword {color:#792b87;font-weight:700}
+.tok-name {color:#264f89}
+.tok-string {color:#29663a}
+.tok-number {color:#944e13}
+.tok-operator {color:#a32626;font-weight:600}
+.tok-delimiter {color:#515566;font-weight:600}
+.tok-comment {color:#6a655c;font-style:italic}
+.tok-plain {color:#372c23}
+.token-legend {border-top:1px solid var(--line);margin:1.5rem 0;padding-top:1rem}
+.token-legend h3 {font-size:1rem;margin:0 0 .8rem}
+.token-legend ul {list-style:none;padding:0;margin:0 0 1rem}
+.token-legend li {display:grid;grid-template-columns:minmax(9rem, .75fr) 1.25fr;align-items:baseline;gap:.65rem;padding:.45rem 0;border-bottom:1px solid var(--line);font-size:.78rem}
+.token-legend code {background:#f8f2e7;padding:.2rem .35rem;border-radius:.2rem}
+.token-legend p {font-size:.8rem}
+@media(max-width:560px){.representation-selectors{grid-template-columns:1fr}.token-legend li{grid-template-columns:1fr;gap:.25rem}.token-legend code{justify-self:start}.representation-code{padding:.7rem;font-size:.82rem}}

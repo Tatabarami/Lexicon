@@ -1,7 +1,37 @@
 # Lexicon — Learning Pythonics: A Relational Approach
 
-Versão 10.1 — leitura pública sem cadastro, acesso administrativo por código
+Versão 10.2 — leitura pública sem cadastro, acesso administrativo por código
 temporário (OTP), sem senha. Preserva o tema, o acervo e o armazenamento da 8.0.
+
+## Atualização da 10.1 para a 10.2 — Representações
+
+1. Exporte um backup completo em Gerenciar e confirme a sincronização.
+2. Descompacte o ZIP de atualização. Envie index.html, style.css, script.js,
+   representations.js (novo) e README.md à raiz do repositório existente.
+   Substitua os arquivos de mesmo nome em um único commit. Não exclua os outros.
+3. Aguarde o GitHub Pages publicar e recarregue a página. Abra Representações
+   ou o link Ver código de um verbete ativo. Escolha um conceito ou use a busca.
+4. O acervo contém 600 exemplos curados: três situações por cada um dos 200
+   conceitos originais. Novos verbetes e conceitos do acervo reativados não
+   ganham exemplos automaticamente; a interface informa quando não há material.
+5. Os exemplos foram compilados com Python 3.12 e recebem realce léxico do
+   tokenizer do Python, pré-calculado, sem instalar bibliotecas no navegador.
+   A legenda distingue palavras-chave, nomes, strings/bytes, números,
+   operadores simbólicos, delimitadores e comentários. A indentação e as
+   quebras são preservadas. A cor é uma categoria léxica, não uma análise
+   semântica automática (por exemplo, nomes de funções e variáveis são NAME).
+6. Os exemplos são textos estáticos de estudo, não executados pelo Lexicon.
+   Alguns demonstram erros esperados, requerem um contexto de execução,
+   entrada interativa, arquivo existente ou inspeção do interpretador.
+   A compilação não é garantia de execução sem exceção nem de saída específica.
+7. Nenhuma migração SQL, alteração de tabela, credenciais, progresso, conceitos
+   ou sincronização. Esta versão acrescenta a funcionalidade como acervo público
+   estático; não modifica classificações pessoais nem flashcards.
+
+Referências de análise léxica: https://docs.python.org/3/reference/lexical_analysis.html
+e https://docs.python.org/3/library/tokenize.html. Para ampliações futuras,
+preserve os IDs existentes na tabela de representações e gere os spans de tokens
+novamente com o tokenizer real do Python.
 
 ## Atualização da 10.0 para a 10.1
 

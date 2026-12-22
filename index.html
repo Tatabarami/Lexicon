@@ -4,14 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon — Learning Pythonics</title>
-<link rel="stylesheet" href="style.css?v=10.1">
+<link rel="stylesheet" href="style.css?v=10.2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="auth.js?v=8.1.1" defer></script>
 <script src="sync.js?v=10.0" defer></script>
 <script src="graph.js?v=10.0" defer></script>
 <script src="learning.js?v=10.0" defer></script>
 <script src="comparisons.js?v=10.1" defer></script>
-<script src="script.js?v=10.1" defer></script>
+<script src="representations.js?v=10.2" defer></script>
+<script src="script.js?v=10.2" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -37,6 +38,7 @@
 <button type="button" data-mode="dictionary" aria-pressed="true">Dicionário</button>
 <button type="button" data-mode="flashcards" aria-pressed="false">Flashcards</button>
 <button type="button" data-mode="compare" aria-pressed="false">Comparar</button>
+<button type="button" data-mode="representations" aria-pressed="false">Representações</button>
 <button type="button" data-mode="graph" aria-pressed="false">Knowledge Graph</button>
 <button type="button" data-mode="matrix" data-owner-only aria-pressed="false">Knowledge Matrix</button>
 <button type="button" data-mode="evolution" data-owner-only aria-pressed="false">Evolução</button>
@@ -122,6 +124,29 @@
 <div id="compare-suggestions"></div>
 <details class="comparison-catalog"><summary id="compare-count">Acervo de comparações</summary><div id="compare-catalog"></div></details>
 <div id="compare-result"></div>
+</section>
+<section id="representations" hidden>
+<h2>Representações em código-fonte</h2>
+<div class="representation-selectors">
+<div><label for="representation-search">Buscar conceito</label><input type="search" id="representation-search" placeholder="Digite o nome do conceito…" autocomplete="off"></div>
+<div><label for="representation-concept">Conceito</label><select id="representation-concept"></select></div>
+</div>
+<p id="representation-count" class="muted" aria-live="polite"></p>
+<div id="representation-result"></div>
+<section class="token-legend" aria-labelledby="token-legend-title">
+<h3 id="token-legend-title">Chave de cores</h3>
+<ul>
+<li><code class="tok-keyword">def, if, return, in</code><span>Palavras-chave reservadas (NAME)</span></li>
+<li><code class="tok-name">total, print, nome</code><span>Nomes / identificadores (NAME), incluindo funções e atributos</span></li>
+<li><code class="tok-string">&quot;texto&quot;, b&quot;ABC&quot;</code><span>Literais textuais e de bytes (STRING); partes textuais de f-strings</span></li>
+<li><code class="tok-number">42, 3.14, 0xFF</code><span>Literais numéricos (NUMBER)</span></li>
+<li><code class="tok-operator">+, ==, =, *=</code><span>Operadores simbólicos e sinais de atribuição (OP)</span></li>
+<li><code class="tok-delimiter">( ), [ ], : , .</code><span>Delimitadores (subgrupo de OP)</span></li>
+<li><code class="tok-comment"># comentário</code><span>Comentários reconhecidos pelo tokenizer (COMMENT)</span></li>
+</ul>
+<p class="muted">Espaços, quebras de linha e indentação são preservados. A classificação é léxica, não identifica sozinha o papel semântico de um nome. Palavras como <code>and</code>, <code>in</code> e <code>is</code> são palavras-chave mesmo quando exercem função de operador. Alguns trechos demonstram operações de interpretação ou inspeção, não um token exclusivo. Nenhum trecho é executado pelo site.</p>
+<p><a href="https://docs.python.org/3/reference/lexical_analysis.html" target="_blank" rel="noopener noreferrer">Análise léxica oficial</a> · <a href="https://docs.python.org/3/library/tokenize.html" target="_blank" rel="noopener noreferrer">Módulo tokenize</a></p>
+</section>
 </section>
 <section data-owner-only id="matrix" hidden>
 <h2>Knowledge Matrix</h2>
