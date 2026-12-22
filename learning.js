@@ -7,7 +7,7 @@ const GRADE={again:"Não lembrei",hard:"Difícil",good:"Lembrei"};
 const idOk=s=>typeof s==="string"&&/^[a-z0-9-]+$/.test(s);
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const object=x=>x&&typeof x==="object"&&!Array.isArray(x);
-const blank=()=>({notes:Object.create(null),types:Object.create(null),reviews:[],ratings:[]});
+const blank=()=>({notes:Object.create(null),types:Object.create(null),reviews:[],ratings:[],assessments:[]});
 function validate(value){
   if(value===undefined)return blank();
   if(!object(value)||!object(value.notes)||!object(value.types)||!Array.isArray(value.reviews)||!Array.isArray(value.ratings))throw Error("Histórico de aprendizagem inválido.");
@@ -34,12 +34,13 @@ function validate(value){
     if(!event(e)||!idOk(e.id)||!["confidence","importance","interest"].includes(e.kind)||!Number.isInteger(e.level)||e.level<0||e.level>5||!Number.isInteger(e.previous)||e.previous<0||e.previous>5)throw Error("Registro de classificação inválido.");
     if(!seen.has(e.eventId)){seen.add(e.eventId);out.ratings.push({eventId:e.eventId,at:e.at,id:e.id,kind:e.kind,level:e.level,previous:e.previous});}
   }
+  out.assessments=window.LexiconAssessment.validateHistory(value.assessments);
   return out;
 }
 function merge(a,b){
   a=validate(a);b=validate(b);
   const unique=(x,y)=>[...new Map([...x,...y].map(e=>[e.eventId,e])).values()].sort((p,q)=>p.at-q.at||p.eventId.localeCompare(q.eventId));
-  const out={notes:Object.assign(Object.create(null),a.notes),types:Object.assign(Object.create(null),a.types),reviews:unique(a.reviews,b.reviews),ratings:unique(a.ratings,b.ratings)};
+  const out={notes:Object.assign(Object.create(null),a.notes),types:Object.assign(Object.create(null),a.types),reviews:unique(a.reviews,b.reviews),ratings:unique(a.ratings,b.ratings),assessments:unique(a.assessments,b.assessments)};
   for(const [id,rows] of Object.entries(b.notes))out.notes[id]=unique(out.notes[id]||[],rows);
   for(const [k,v] of Object.entries(b.types))if(!out.types[k]||v.at>=out.types[k].at)out.types[k]=v;
   return out;

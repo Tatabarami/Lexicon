@@ -1,4 +1,4 @@
-/* Lexicon 11.3; aprendizagem local isolada da administração. */
+/* Lexicon 12; avaliação por workspace e aprendizagem isolada. */
 (function () {
 "use strict";
 
@@ -18,7 +18,7 @@ const slug = value => norm(value).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, 
 const collator = new Intl.Collator("pt-BR", {sensitivity: "base"});
 
 let cloud = null;
-let graph = null;
+let graph = null, assessment=null, assessmentReviewIds=null;
 let ownerMode=false, guestMode=false;
 const guestStates=new Map();
 const studyView=()=>ownerMode||guestMode;
@@ -98,6 +98,8 @@ function readGuestEnvelope(id,envelope){
   Object.keys(v.learning.notes).forEach(x=>check(x));
   for(const e of [...v.learning.reviews,...v.learning.ratings])check(e.id);
   for(const key of Object.keys(v.learning.types))key.split("|").forEach(x=>check(x,false));
+  validateAssessmentScope(id,v.learning.assessments);
+  // Historic assessment IDs may survive removal of a concept from the published catalog.
   return v;
 }
 function guestStatus(message){
@@ -392,7 +394,7 @@ function closeWorkspaceMenu(restoreFocus=false){
 }
 function openWorkspace(id){
   if(!registry.active(id))return;
-  workspaceId=id;activeLetter="";comparePair=[];representationFocus="";queue=[];position=0;revealed=false;
+  workspaceId=id;assessmentReviewIds=null;$("assessment-review-banner").hidden=true;activeLetter="";comparePair=[];representationFocus="";queue=[];position=0;revealed=false;
   $("navigation").hidden=false;
   $("workspace-toggle").setAttribute("aria-label","Workspace — atual: "+registry.name(id));
   $("workspace-subtitle").textContent="["+(workspaceConfig.find(w=>w.id===id)?.label||registry.name(id))+ "]";
@@ -441,8 +443,9 @@ function selectMode(next) {
   if(!workspaceId)return;
   if(next==="manage"&&(!ownerMode||!CAN_WRITE))return;
   if(!studyView()&&next!=="dictionary"&&next!=="flashcards"&&next!=="graph"&&next!=="compare"&&next!=="representations")return;
+  if(mode==="flashcards"&&next!=="flashcards")clearAssessmentReview(false);
   mode=next;
-  for(const id of ["dictionary","flashcards","graph","compare","representations","matrix","evolution","manage"])$(id).hidden=id!==next;
+  for(const id of ["dictionary","flashcards","graph","compare","representations","matrix","evolution","assessment","manage"])$(id).hidden=id!==next;
   document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===next)));
   if(next==="dictionary")renderDictionary();
   if(next==="flashcards")resetQueue();
@@ -450,6 +453,7 @@ function selectMode(next) {
   if(next==="compare")renderCompare();
   if(next==="representations")renderRepresentations();
   if(next==="evolution")renderEvolution();
+  if(next==="assessment"&&assessment)assessment.render();
   if(next==="graph"){if(graph)graph.render();else note("Não foi possível carregar a rede de conhecimento. Confira graph.js.");}
 }
 function showGraph(id){if(!graph||!switchToAllIfOutside([id]))return;graph.focus(id);selectMode("graph");}
@@ -792,7 +796,22 @@ function renderEvolution(){
 function currentProgress(id){return owns(local.progress,id)?local.progress[id]:null;}
 function reviewId(c){return c.reviewKey||c.id;}
 function due(c,now=Date.now()){const p=currentProgress(reviewId(c));return !p||p.due<=now;}
+function clearAssessmentReview(reset=true){
+  if(!assessmentReviewIds)return;
+  assessmentReviewIds=null;$("assessment-review-banner").hidden=true;
+  if(reset)resetQueue();
+}
+function reviewAssessmentErrors(ids){
+  const valid=new Set(ids.filter(id=>activeIds.has(id)));
+  if(!valid.size){note("Nenhum dos conceitos da avaliação está ativo neste workspace.");return;}
+  assessmentReviewIds=valid;
+  for(const id of ["study-category","study-importance","study-confidence","study-interest"])$(id).value="";
+  $("study-mode").value="all";$("study-order").value="manual";$("study-format").value="inverse";
+  $("assessment-review-banner").hidden=false;
+  selectMode("flashcards");
+}
 function studyConcepts(){
+  if(assessmentReviewIds)return concepts.filter(c=>assessmentReviewIds.has(c.id));
   const cat=$("study-category").value;if(!studyView())return concepts.filter(c=>!cat||c.category===cat);
   const imp=$("study-importance").value,conf=$("study-confidence").value,interest=$("study-interest").value;
   const entire=guestMode&&$("study-mode").value==="catalog";
@@ -982,6 +1001,7 @@ async function importFile(){
     const importance=Array.isArray(parsed)||parsed.importance===undefined?null:validateConfidence(parsed.importance);
     const interest=Array.isArray(parsed)||parsed.interest===undefined?null:validateConfidence(parsed.interest);
     const learning=Array.isArray(parsed)||parsed.learning===undefined?null:L.validate(parsed.learning);
+    if(learning)validateAssessmentScope(targetWorkspace,learning.assessments);
     if(targetWorkspace!=="python")validateScopedState(targetWorkspace,{...blankLocal(),overrides:incoming,progress,selected:selected||[],confidence:confidence||{},importance:importance||{},interest:interest||{},learning:learning||L.blank()});
     const ids=new Set(incoming.map(c=>c.id));
     if(!confirm(`Importar ${incoming.length} conceitos para ${registry.name(targetWorkspace)}? Os mesmos IDs serão atualizados e sincronizados.`))return;
@@ -1002,6 +1022,7 @@ async function importFile(){
 const REQUIRED_IDS = [
   "dictionary", "flashcards", "matrix", "manage", "search", "category",
   "guest-panel", "guest-status", "guest-export", "guest-file", "guest-import", "study-catalog-option",
+  "assessment","assessment-content","assessment-review-banner","assessment-review-end",
   "workspace-subtitle", "olfactory-legend", "workspace-cloud-panel", "workspace-cloud-name", "workspace-cloud-status", "workspace-sync-now", "workspace-snapshot-export", "workspace-draft-export", "workspace-previous-export", "workspace-draft-discard", "workspace-snapshot-reload", "italian-study-status", "archive-view-label", "workspace-picker", "workspace-toggle", "workspace-list", "workspace-current-name", "representation-heading-title", "python-token-legend",
   "confidence-filter", "importance-filter", "interest-filter", "selected-only", "selected-count",
   "archive-view", "archive-count", "archive-note", "clear", "count", "results", "alphabet-index",
@@ -1036,7 +1057,7 @@ function bindEvents() {
   on("matrix-category", "change", renderMatrix);
   on("matrix-interest", "change", renderMatrix);
   for (const id of ["study-importance", "study-confidence", "study-interest", "study-order", "study-category", "study-mode"]) {
-    on(id, "change", () => resetQueue());
+    on(id, "change", () => {if(id!=="study-order")clearAssessmentReview(false);resetQueue();});
   }
   on("archive-view","change",()=>{
     activeLetter="";
@@ -1060,6 +1081,7 @@ function bindEvents() {
     $("search").focus();
   });
   on("study-format","change",()=>resetQueue());
+  on("assessment-review-end","click",()=>clearAssessmentReview());
   for(const id of ["compare-a","compare-b","compare-kind","compare-mode"])on(id,"change",renderCompare);
   on("representation-search","input",renderRepresentations);
   on("representation-concept","change",renderRepresentations);
@@ -1129,6 +1151,17 @@ function scopedId(id,value,allowComparison=true){
   if(allowComparison){const p=C.byKey(value);return !!p&&[p.a,p.b].every(x=>scopedId(id,x,false));}
   return false;
 }
+function validateAssessmentScope(id,tests){
+  for(const t of tests){
+    if(t.workspaceId!==id)throw Error("Avaliação de outro workspace.");
+    if(id!=="python")for(const a of t.answers)for(const key of a.options)if(!scopedId(id,key,false))throw Error("Alternativa de outro workspace.");
+  }
+}
+function validatePythonState(raw){
+  const v=validateCloudState(raw);
+  validateAssessmentScope("python",v.learning.assessments);
+  return v;
+}
 function validateScopedState(id,raw){
   const v=validateCloudState(raw);
   const check=(key,comparison=true)=>{if(!scopedId(id,key,comparison))throw Error("ID de outro workspace: "+key);};
@@ -1137,6 +1170,7 @@ function validateScopedState(id,raw){
   v.selected.forEach(x=>check(x,false));
   for(const e of [...v.learning.reviews,...v.learning.ratings])check(e.id);
   for(const key of Object.keys(v.learning.types))key.split("|").forEach(x=>check(x,false));
+  validateAssessmentScope(id,v.learning.assessments);
   return v;
 }
 async function setupWorkspacePrivate(w,access){
@@ -1217,12 +1251,12 @@ async function init() {
       $("snapshot-export").disabled=false;
       if(Number(row.schema_version)!==3||!Number.isSafeInteger(Number(row.revision))||Number(row.revision)<0)throw Error("Formato de dados não esperado. Exporte a cópia antes da migração.");
       if(!row.data||!["confidence","importance","interest","learning","overrides","progress","selected"].every(k=>owns(row.data,k)))throw Error("Registro incompleto. Exporte a cópia antes da migração.");
-      privateSnapshot=validateCloudState(row.data);
+      privateSnapshot=validatePythonState(row.data);
       if(!publishedOK||!archiveOK)throw Error("Catálogo incompleto. A edição foi bloqueada.");
       if(!window.LexiconPythonSync)throw Error("Módulo de sincronização indisponível.");
       cloud=window.LexiconPythonSync.create({
         client:window.LexiconAccess.client,ownerId:access.user.id,storage:window.localStorage,row,
-        validate:validateCloudState,status:m=>{$("cloud-status").textContent=m;},
+        validate:validatePythonState,status:m=>{$("cloud-status").textContent=m;},
         blocked:()=>{
           $("draft-discard").hidden=false;$("sync-now").disabled=true;
           if(workspaceId==="python"){
@@ -1233,7 +1267,7 @@ async function init() {
         },
         onSaved:r=>{originalSnapshot=r;$("previous-export").disabled=false;}
       });
-      privateSnapshot=validateCloudState(cloud.initial());
+      privateSnapshot=validatePythonState(cloud.initial());
       $("sync-now").disabled=!cloud.ready();$("draft-export").disabled=false;
       $("draft-discard").hidden=cloud.ready();
       $("previous-export").disabled=!cloud.previous();
@@ -1279,6 +1313,23 @@ async function init() {
     for(const w of workspaceConfig)if(w.id!=="python"&&w.active&&w.privateData&&catalogs.has(w.id))await setupWorkspacePrivate(w,access);
     bindWorkspaceCloud();
   }
+  assessment=window.LexiconAssessment.mount({
+    context:()=>({
+      workspaceId,concepts,comparisons:curatedPairs(),history:local.learning.assessments,
+      studied:new Set([...Object.keys(local.progress),...Object.keys(local.learning.notes),...local.learning.reviews.map(x=>x.id)]),
+      confidence:confidenceFor,canWrite:CAN_WRITE&&studyView(),owner:ownerMode
+    }),
+    complete:test=>{
+      if(!CAN_WRITE||!studyView()||test.workspaceId!==workspaceId)throw Error("Sessão ou workspace alterado.");
+      if(!local.learning.assessments.some(t=>t.eventId===test.eventId)){
+        const validated=window.LexiconAssessment.validateHistory([test])[0];
+        validateAssessmentScope(workspaceId,[validated]);
+        local.learning.assessments.push(validated);
+      }
+      return persist();
+    },
+    openConcept:showConcept,compare:openComparison,review:reviewAssessmentErrors,exportResult:t=>download("lexicon-avaliacao-"+workspaceId+".json",t)
+  });
   bindEvents();
   if(guestMode)bindGuest();
   bindWorkspaces();

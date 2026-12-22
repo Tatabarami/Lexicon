@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://gonyshbafxtjjargilcx.supabase.co; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'self'">
-<link rel="stylesheet" href="style.css?v=11.3">
+<link rel="stylesheet" href="style.css?v=12.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="auth.js?v=11-beta2" defer></script>
 <script src="graph.js?v=10.0" defer></script>
-<script src="learning.js?v=11-beta2.1" defer></script>
+<script src="assessment.js?v=12.0" defer></script>
+<script src="learning.js?v=12.0" defer></script>
 <script src="comparisons.js?v=11.2" defer></script>
 <script src="representations.js?v=10.2" defer></script>
 <script src="taxonomy-seed.js" defer></script>
@@ -17,7 +18,7 @@
 <script src="workspaces.js?v=11.2" defer></script>
 <script src="sync-python.js?v=11-beta2" defer></script>
 <script src="sync-workspace.js?v=11.1-beta2" defer></script>
-<script src="script.js?v=11.3" defer></script>
+<script src="script.js?v=12.0" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -58,6 +59,7 @@
 <button type="button" data-mode="representations" aria-pressed="false">Representações</button>
 <button type="button" data-mode="graph" aria-pressed="false">Knowledge Graph</button>
 <button type="button" data-mode="matrix" data-study-only aria-pressed="false">Knowledge Matrix</button>
+<button type="button" data-mode="assessment" data-study-only aria-pressed="false">Avaliação</button>
 <button type="button" data-mode="evolution" data-study-only aria-pressed="false">Evolução</button>
 <button type="button" data-mode="manage" data-owner-only hidden aria-pressed="false">Gerenciar</button>
 </nav>
@@ -85,6 +87,7 @@
 <div id="results"></div>
 </section>
 <section id="flashcards" hidden>
+<div id="assessment-review-banner" class="assessment-review-banner" hidden><strong>Revisão dos erros de avaliação</strong> <button type="button" id="assessment-review-end" class="textbutton">Encerrar revisão</button></div>
 <p data-guest-only class="muted">Estude todo o catálogo ou selecione Todos os classificados. Atribua importância aos conceitos que deseja revisar na sua seleção pessoal.</p>
 <p data-owner-only class="muted">Os conceitos ativos com qualquer nível de importância entram automaticamente aqui. Remova a classificação para retirá-los dos flashcards. Nos modos Relacional e Diferencial, use pares curados com ao menos um conceito que atende aos filtros.</p>
 <div class="filter"><label for="study-category">Categoria</label><select id="study-category"><option value="">Todas</option></select></div>
@@ -195,6 +198,7 @@
 <h3>Histórico de classificações</h3>
 <div id="evolution-ratings"></div>
 </section>
+<section data-study-only id="assessment" hidden><div id="assessment-content"></div></section>
 <section data-owner-only id="manage" hidden>
 <h2>Editar conceitos</h2><p class="muted">As alterações são guardadas no navegador e sincronizadas com sua conta quando conectado.</p>
 <form id="editor">
