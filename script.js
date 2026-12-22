@@ -1,11 +1,11 @@
-/* Lexicon — prévia isolada 11.0-alpha.1.1; workspaces autônomos. */
+/* Lexicon — prévia isolada 11.0-alpha.1.2; workspaces autônomos. */
 (function () {
 "use strict";
 
 // Preview isolation: no production storage even if legacy code is reached.
 const localStorage = Object.freeze({getItem:()=>null,setItem:()=>{throw Error("Modo de prévia sem persistência.");}});
 const KEY = "lexicon-preview-no-storage";
-let registry=null,workspaceId="",taxonomy=null,domainScope="",allPublicConcepts=[];
+let workspaceConfig=null,registry=null,workspaceId="",taxonomy=null,domainScope="",allPublicConcepts=[];
 const DAY = 86400000;
 const L = window.LexiconLearning;
 const C = window.LexiconComparisons;
@@ -267,7 +267,7 @@ function withPublicDefaults(personal,published){
 }
 // This preview builds the registry from public data only. No live migration.
 function mergeConcepts() {
-  if(!registry)registry=window.LexiconWorkspaces.create(base,window.LexiconTaxonomySeed);
+  if(!registry)registry=window.LexiconWorkspaces.create(base,window.LexiconTaxonomySeed,workspaceConfig);
   if(workspaceId)loadWorkspaceConcepts();
 }
 function loadWorkspaceConcepts(){
@@ -289,50 +289,29 @@ function showWorkspaceHome(){
   renderWorkspaceHome();
 }
 function renderWorkspaceHome(){
-  const root=$("workspace-list"),archive=$("workspace-archived");
-  root.replaceChildren();archive.replaceChildren();
+  const root=$("workspace-list");
+  root.replaceChildren();
   for(const w of registry.list()){
-    if(w.archived){
-      const row=el("div",undefined,"between");
-      row.append(el("span",w.name+" · "+w.count+" conceitos arquivados"),button("Reativar",()=>{registry.archiveWorkspace(w.id,false);renderWorkspaceHome();},"secondary"));
-      archive.append(row);continue;
-    }
+    if(w.archived)continue;
     const tile=button("",()=>openWorkspace(w.id),"workspace-tile");
     tile.append(el("strong",w.name),el("span",w.count+" conceitos","muted"));
     root.append(tile);
   }
-  if(!root.children.length)root.append(el("p","Crie um workspace para começar.","muted"));
+  if(!root.children.length)root.append(el("p","Nenhum workspace disponível.","muted"));
 }
 function openWorkspace(id){
   if(!registry.active(id))return;
   workspaceId=id;domainScope="";activeLetter="";comparePair=[];representationFocus="";queue=[];position=0;revealed=false;
   $("workspace-home").hidden=true;$("workspace-context").hidden=false;$("domain-panel").hidden=false;$("navigation").hidden=false;
-  $("workspace-current-name").textContent=registry.name(id);$("workspace-rename-name").value=registry.name(id);$("workspace-status").textContent="";
-  for(const field of ["search","category","study-category","representation-search","representation-concept","compare-a","compare-b","domain-edit-target","domain-name","workspace-concept-term","workspace-concept-definition","recall-answer"])$(field).value="";
+  $("workspace-current-name").textContent=registry.name(id);
+  for(const field of ["search","category","study-category","representation-search","representation-concept","compare-a","compare-b","recall-answer"])$(field).value="";
   $("study-format").value="definition";$("graph-filter").value="all";$("compare-mode").value="guided";$("compare-kind").value="";
   $("representation-heading-title").textContent=id==="python"?"Representações em código-fonte":"Representações";
   $("python-token-legend").hidden=id!=="python";
   loadWorkspaceConcepts();selectMode("dictionary");
 }
 function bindWorkspaces(){
-  on("workspace-create","click",()=>{
-    try{const id=registry.addWorkspace($("workspace-name").value);$("workspace-name").value="";$("workspace-home-status").textContent="";openWorkspace(id);}
-    catch(e){$("workspace-home-status").textContent=e.message;}
-  });
   on("workspace-back","click",showWorkspaceHome);
-  on("workspace-rename","click",()=>{
-    try{registry.renameWorkspace(workspaceId,$("workspace-rename-name").value);$("workspace-current-name").textContent=registry.name(workspaceId);$("workspace-status").textContent="Nome alterado apenas nesta sessão.";}
-    catch(e){$("workspace-status").textContent=e.message;}
-  });
-  on("workspace-archive","click",()=>{registry.archiveWorkspace(workspaceId,true);showWorkspaceHome();});
-  on("workspace-concept-add","click",()=>{
-    try{
-      const id=registry.addConcept(workspaceId,$("workspace-concept-term").value,$("workspace-concept-definition").value,$("workspace-concept-domain").value);
-      $("workspace-concept-term").value="";$("workspace-concept-definition").value="";
-      loadWorkspaceConcepts();showConcept(id);
-      $("workspace-status").textContent="Conceito de teste adicionado somente neste workspace e nesta sessão.";
-    }catch(e){$("workspace-status").textContent=e.message;}
-  });
 }
 // Scope is a view of the same concept records, not a copy or new identity.
 function applyDomainScope(){
@@ -348,21 +327,9 @@ function fillDomainSelect(id,rows,emptyLabel){
   field.value=[...field.options].some(o=>o.value===previous)?previous:(field.options[0]?.value||"");
 }
 function refreshDomainControls(){
-  const rows=taxonomy.list(),allRows=taxonomy.list(true);
+  const rows=taxonomy.list();
   fillDomainSelect("domain-scope",rows,"Todos os domínios");
   $("domain-scope").value=domainScope;
-  fillDomainSelect("domain-edit-target",allRows,"Selecione um domínio");
-  fillDomainSelect("domain-parent",rows,"Nível principal");
-  fillDomainSelect("domain-link-target",rows,null);
-  fillDomainSelect("workspace-concept-domain",rows,"Sem domínio específico");
-  const field=$("domain-link-concept"),prev=field.value;
-  field.replaceChildren(...allPublicConcepts.map(c=>new Option(c.term+" · "+c.id,c.id)));
-  field.value=allPublicConcepts.some(c=>c.id===prev)?prev:allPublicConcepts[0]?.id||"";
-  renderAssociations();
-}
-function renderAssociations(){
-  const direct=taxonomy.direct($("domain-link-concept").value);
-  $("domain-associations").textContent="Vínculos diretos: "+(direct.length?direct.map(id=>taxonomy.name(id)+(taxonomy.active(id)?"":" (arquivado)")).join(" · "):"nenhum");
 }
 function redrawCurrent(){
   activeLetter="";
@@ -376,25 +343,8 @@ function switchToAllIfOutside(ids){
   }
   return true;
 }
-function changeTaxonomy(fn,success){
-  try{fn();applyDomainScope();refreshDomainControls();redrawCurrent();$("domain-result").textContent=success+" (somente nesta sessão).";}
-  catch(error){$("domain-result").textContent=error.message;}
-}
 function bindTaxonomy(){
   on("domain-scope","change",()=>{domainScope=$("domain-scope").value;applyDomainScope();redrawCurrent();});
-  on("domain-edit-target","change",()=>{
-    const id=$("domain-edit-target").value,d=taxonomy.list(true).find(x=>x.id===id);
-    $("domain-name").value=d?.name||"";$("domain-parent").value=d?.parentId||"";
-  });
-  const target=()=>$("domain-edit-target").value;
-  const parent=()=>$("domain-parent").value||null;
-  on("domain-add","click",()=>changeTaxonomy(()=>{const id=taxonomy.add($("domain-name").value,parent());$("domain-name").value="";domainScope=id;},"Domínio criado"));
-  on("domain-rename","click",()=>changeTaxonomy(()=>taxonomy.rename(target(),$("domain-name").value),"Domínio renomeado"));
-  on("domain-move","click",()=>changeTaxonomy(()=>taxonomy.move(target(),parent()),"Domínio movido"));
-  on("domain-archive","click",()=>changeTaxonomy(()=>{const d=taxonomy.list(true).find(x=>x.id===target());if(!d)throw Error("Selecione um domínio.");taxonomy.archive(d.id,!d.archived);},"Estado de arquivamento alterado"));
-  on("domain-link-concept","change",renderAssociations);
-  on("domain-link","click",()=>changeTaxonomy(()=>taxonomy.associate($("domain-link-concept").value,$("domain-link-target").value),"Vínculo adicionado"));
-  on("domain-unlink","click",()=>changeTaxonomy(()=>taxonomy.dissociate($("domain-link-concept").value,$("domain-link-target").value),"Vínculo removido"));
 }
 function reactivate(c){
   if(!ownerMode)return;
@@ -923,9 +873,8 @@ async function importFile(){
 // an actionable message if only script.js was updated on GitHub Pages.
 const REQUIRED_IDS = [
   "dictionary", "flashcards", "matrix", "manage", "search", "category",
-  "workspace-home", "workspace-list", "workspace-archived", "workspace-context", "workspace-name", "workspace-create", "workspace-home-status", "workspace-back", "workspace-current-name", "workspace-rename-name", "workspace-rename", "workspace-archive", "workspace-concept-term", "workspace-concept-definition", "workspace-concept-domain", "workspace-concept-add", "workspace-status", "domain-panel", "representation-heading-title", "python-token-legend",
-  "domain-scope", "domain-count", "domain-edit-target", "domain-name", "domain-parent", "domain-add", "domain-rename", "domain-move", "domain-archive", "domain-link-concept", "domain-link-target", "domain-associations", "domain-link", "domain-unlink", "domain-result",
-  "confidence-filter", "importance-filter", "interest-filter", "selected-only", "selected-count",
+  "workspace-home", "workspace-list", "workspace-context", "workspace-back", "workspace-current-name", "domain-panel", "representation-heading-title", "python-token-legend",
+  "domain-scope", "domain-count", "confidence-filter", "importance-filter", "interest-filter", "selected-only", "selected-count",
   "archive-view", "archive-count", "archive-note", "clear", "count", "results", "alphabet-index",
   "matrix-category", "matrix-interest", "matrix-table", "matrix-detail", "matrix-ranking",
   "study-category", "study-importance", "study-confidence", "study-interest", "study-order",
@@ -1090,6 +1039,9 @@ async function init() {
     console.warn("[Lexicon] Acervo anterior indisponível.",error);
     note("Não foi possível carregar o acervo anterior. O dicionário ativo continua disponível; suas avaliações não foram apagadas.");
   }
+  const configResponse=await fetch("./workspaces.json",{cache:"no-cache"});
+  if(!configResponse.ok)throw Error("workspaces.json: HTTP "+configResponse.status);
+  workspaceConfig=await configResponse.json();
   mergeConcepts();
   if(ownerMode)clearEditor();
   bindEvents();

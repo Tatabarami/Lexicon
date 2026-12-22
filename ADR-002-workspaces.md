@@ -44,3 +44,7 @@ Os nomes, constraints e políticas exatos dependerão da especificação física
 - A fase atual é sessão em memória, sem gravação nem conexão ao banco. Uma futura publicação depende de backup verificado, verificação de políticas de acesso, migração aditiva, preservação de IDs e validação de rollback.
 
 Alternativa rejeitada: manter uma única rede semântica global apenas segmentada por filtros. Essa abordagem permitiria atravessar indiscriminadamente os universos conceituais e misturaria responsabilidades.
+
+## Adendo — configuração de publicação (11.0-alpha.1.2)
+
+A criação e o ciclo de vida dos workspaces passam a ser controlados por um manifesto versionado, workspaces.json, editado no GitHub. A interface pública apenas navega pelos workspaces ativos e filtra seus domínios. A criação, renomeação, arquivamento e edição experimental de domínios/conceitos em memória deixam de existir no frontend. Os IDs são fornecidos pelo manifesto, não gerados pelo visitante. O acervo Python permanece intacto; os novos ambientes começam vazios e terão módulos de conteúdo próprios em etapas posteriores. O acesso administrativo e a persistência continuam fora desta versão isolada.

@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lexicon — Prévia 11.0-alpha.1.1</title>
+<title>Lexicon</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'self'">
-<link rel="stylesheet" href="style.css?v=11-alpha1.1">
+<link rel="stylesheet" href="style.css?v=11-alpha1.2">
 <script src="graph.js?v=10.0" defer></script>
 <script src="learning.js?v=10.0" defer></script>
 <script src="comparisons.js?v=10.1" defer></script>
 <script src="representations.js?v=10.2" defer></script>
 <script src="taxonomy-seed.js" defer></script>
 <script src="taxonomy.js" defer></script>
-<script src="workspaces.js" defer></script>
-<script src="script.js?v=11-alpha1.1" defer></script>
+<script src="workspaces.js?v=11-alpha1.2" defer></script>
+<script src="script.js?v=11-alpha1.2" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -35,50 +35,18 @@
 <button id="cloud-recovery" type="button" class="textbutton">Exportar cópias de recuperação</button>
 <p class="muted cloud-note">Seus dados locais permanecem neste navegador mesmo após sair. Não use um navegador compartilhado.</p>
 </details>
-<div class="alpha-banner"><strong>Prévia 11.0-alpha.1.1 · Ambiente de testes</strong><p>Nenhum acesso à nuvem ou dado pessoal. Alterações nesta prévia são temporárias e desaparecem ao recarregar.</p></div>
 <section id="workspace-home">
-<div class="between"><h2>Meus workspaces</h2></div>
+<div class="between"><h2>Workspaces</h2></div>
 <div id="workspace-list" class="workspace-grid"></div>
-<div class="workspace-create">
-<label for="workspace-name">Novo workspace</label>
-<div class="workspace-create-row"><input id="workspace-name" placeholder="Nome do ambiente" maxlength="100"><button id="workspace-create" type="button" class="primary">Criar</button></div>
-<p id="workspace-home-status" role="status" aria-live="polite"></p>
-</div>
-<div id="workspace-archived"></div>
 </section>
 <section class="workspace-context" id="workspace-context" hidden>
 <button type="button" class="textbutton" id="workspace-back">← Todos os workspaces</button>
 <h2 id="workspace-current-name"></h2>
-<details><summary>Gerenciar este workspace (prévia)</summary>
-<div class="workspace-create-row"><input id="workspace-rename-name" aria-label="Novo nome" maxlength="100"><button id="workspace-rename" type="button" class="secondary">Renomear</button><button id="workspace-archive" type="button" class="secondary">Arquivar</button></div>
-<h3>Adicionar conceito de teste</h3>
-<label for="workspace-concept-term">Termo</label><input id="workspace-concept-term" maxlength="160">
-<label for="workspace-concept-definition">Definição</label><textarea id="workspace-concept-definition" rows="3" maxlength="10000"></textarea>
-<label for="workspace-concept-domain">Domínio (opcional)</label><select id="workspace-concept-domain"></select>
-<button id="workspace-concept-add" class="secondary" type="button">Adicionar conceito</button>
-<p id="workspace-status" role="status" aria-live="polite"></p>
-</details>
 </section>
 <section class="domain-panel" id="domain-panel" hidden>
 <label for="domain-scope">Domínio de estudo</label>
 <select id="domain-scope"></select>
 <p id="domain-count" class="muted" aria-live="polite"></p>
-<details><summary>Experimentar organização de domínios</summary>
-<p class="muted">Crie ou mova domínios e vincule um conceito existente a mais de uma disciplina. Só nesta sessão de testes.</p>
-<div class="domain-edit-grid">
-<div><label for="domain-edit-target">Domínio a editar</label><select id="domain-edit-target"></select></div>
-<div><label for="domain-name">Nome</label><input id="domain-name" maxlength="100" placeholder="Novo domínio ou nome"></div>
-<div><label for="domain-parent">Domínio pai</label><select id="domain-parent"></select></div>
-</div>
-<div class="domain-actions"><button id="domain-add" class="secondary" type="button">Criar domínio</button><button id="domain-rename" class="secondary" type="button">Renomear</button><button id="domain-move" class="secondary" type="button">Mover</button><button id="domain-archive" class="secondary" type="button">Arquivar / reativar</button></div>
-<div class="domain-edit-grid">
-<div><label for="domain-link-concept">Conceito existente</label><select id="domain-link-concept"></select></div>
-<div><label for="domain-link-target">Associar ao domínio</label><select id="domain-link-target"></select></div>
-</div>
-<p id="domain-associations" class="muted"></p>
-<div class="domain-actions"><button id="domain-link" class="secondary" type="button">Vincular</button><button id="domain-unlink" class="secondary" type="button">Desvincular</button></div>
-<p id="domain-result" role="status" aria-live="polite"></p>
-</details>
 </section>
 <nav aria-label="Modo" id="navigation" hidden>
 <button type="button" data-mode="dictionary" aria-pressed="true">Dicionário</button>
@@ -253,7 +221,7 @@
 </div>
 </section>
 <footer>
-<p>Lexicon · Prévia multidisciplinar isolada</p>
+<p>Lexicon · Somente leitura — acesso administrativo ainda não integrado.</p>
 <details id="admin-access" class="admin-access" hidden>
 <summary>Acesso administrativo</summary>
 <form id="otp-request">
