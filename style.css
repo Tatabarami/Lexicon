@@ -529,3 +529,31 @@ body:not([data-role="owner"]) .study-toolbar #shuffle { justify-self:start; }
     white-space:nowrap;
   }
 }
+/* 11.0-alpha.1 — taxonomy preview */
+.alpha-banner {border-left:3px solid var(--accent);padding:.75rem 1rem;background:var(--surface);margin:0 0 1.25rem;font-size:.85rem}
+.alpha-banner p {margin:.3rem 0;color:var(--muted)}
+.domain-panel {margin-bottom:1.3rem;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.domain-panel label {display:block;color:var(--muted);font-size:.82rem;margin-bottom:.25rem}
+.domain-panel select,.domain-panel input {width:100%;max-width:100%;padding:.6rem .65rem;min-width:0}
+.domain-panel details {border-top:1px solid var(--line);padding-top:.5rem}
+.domain-edit-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:.9rem 0}
+.domain-actions {display:flex;gap:.45rem;flex-wrap:wrap;margin:.6rem 0}
+.domain-actions button {font-size:.78rem;padding:.4rem .65rem}
+#domain-result {color:var(--accent);font-size:.82rem}
+@media(max-width:560px){.domain-edit-grid{grid-template-columns:1fr}}
+
+/* Shared application; separate workspace contexts. */
+.workspace-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:1rem 0 1.5rem}
+.workspace-tile {background:var(--surface);border:1px solid var(--line);border-radius:.55rem;text-align:left;color:var(--text);min-height:6rem;padding:1rem;display:flex;flex-direction:column;justify-content:center;gap:.35rem;overflow-wrap:anywhere}
+.workspace-tile:hover {border-color:var(--accent);background:var(--hover)}
+.workspace-tile strong {font-size:1.08rem}
+.workspace-create {border-top:1px solid var(--line);padding-top:1rem}
+.workspace-create-row {display:flex;gap:.6rem;flex-wrap:wrap;margin:.4rem 0}
+.workspace-create-row input {width:auto;min-width:0;flex:1 1 12rem}
+.workspace-create label,.workspace-context label {display:block;font-size:.83rem;color:var(--muted);margin:.5rem 0 .25rem}
+.workspace-context {margin-bottom:1rem}
+.workspace-context h2 {font-size:1.6rem;margin:.3rem 0}
+.workspace-context details {border:1px solid var(--line);border-radius:.4rem;padding:.65rem .75rem;margin:.6rem 0 1rem}
+.workspace-context input,.workspace-context textarea,.workspace-context select {max-width:100%}
+.workspace-context #workspace-concept-add {margin-top:.65rem}
+@media(max-width:560px){.workspace-grid{grid-template-columns:1fr}.workspace-tile{min-height:4.5rem}.workspace-create-row button{min-height:44px}}
