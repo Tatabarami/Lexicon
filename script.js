@@ -1,4 +1,4 @@
-/* Lexicon — versão 8.0
+/* Lexicon — versão 8.1
  * Compatível com o armazenamento das versões 5 e 6.
  * Mantém a chave de armazenamento das versões anteriores.
  */
@@ -706,7 +706,7 @@ async function init() {
 }
 
 function start() {
-  init().catch(error=>{console.error(error);$("auth-gate").hidden=false;$("auth-message").textContent="Não foi possível carregar o Lexicon. Recarregue após conferir os arquivos: "+error.message;});
+  init().catch(error=>{console.error(error);$("workspace").hidden=false;$("auth-message").textContent="Não foi possível carregar o Lexicon. Recarregue após conferir os arquivos: "+error.message;});
 }
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", start, {once: true});

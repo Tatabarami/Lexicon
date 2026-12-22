@@ -4,52 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon — Learning Pythonics</title>
-<link rel="stylesheet" href="style.css?v=8.0">
+<link rel="stylesheet" href="style.css?v=8.1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="auth.js?v=8.0" defer></script>
-<script src="sync.js?v=8.0" defer></script>
-<script src="script.js?v=8.0" defer></script>
+<script src="auth.js?v=8.1" defer></script>
+<script src="sync.js?v=8.1" defer></script>
+<script src="script.js?v=8.1" defer></script>
 </head>
-<body>
-<section id="auth-gate" class="auth-gate" aria-label="Acesso ao Lexicon">
-<div class="auth-card">
-<h1>Lexicon<span>.</span></h1>
-<p class="auth-subtitle">Learning Pythonics — A Relational Approach</p>
-<div class="auth-tabs" id="auth-tabs">
-<button type="button" data-auth="login" aria-pressed="true">Entrar</button>
-<button type="button" data-auth="signup" aria-pressed="false">Cadastrar-se</button>
-</div>
-<form id="auth-login">
-<label for="login-email">E-mail</label><input id="login-email" type="email" autocomplete="username" required>
-<label for="login-password">Senha</label><input id="login-password" type="password" autocomplete="current-password" required>
-<button type="submit" class="primary" disabled>Entrar</button>
-<button type="button" class="textbutton" data-auth="forgot">Esqueci minha senha</button>
-</form>
-<form id="auth-signup" hidden>
-<label for="signup-email">E-mail</label><input id="signup-email" type="email" autocomplete="email" required>
-<label for="signup-password">Senha</label><input id="signup-password" type="password" autocomplete="new-password" minlength="6" required>
-<label for="signup-arrival">Como que você veio parar aqui? <span class="muted">(opcional)</span></label>
-<textarea id="signup-arrival" maxlength="140" rows="3"></textarea><small id="arrival-count" class="muted" aria-live="polite">0/140</small>
-<p class="muted"><small>Seu e-mail e a resposta opcional ficam disponíveis ao administrador.</small></p>
-<button type="submit" class="primary" disabled>Criar conta</button>
-</form>
-<form id="auth-forgot" hidden>
-<label for="forgot-email">E-mail cadastrado</label><input id="forgot-email" type="email" autocomplete="email" required>
-<button type="submit" class="primary" disabled>Enviar link de recuperação</button>
-<button type="button" class="textbutton" data-auth="login">Voltar ao login</button>
-</form>
-<form id="auth-reset" hidden>
-<label for="reset-password">Nova senha</label><input id="reset-password" type="password" autocomplete="new-password" minlength="6" required>
-<button type="submit" class="primary" disabled>Salvar nova senha</button>
-<button type="button" class="textbutton" id="auth-return">Voltar ao login</button>
-</form>
-<p id="auth-message" class="auth-message" role="status" aria-live="polite">Verificando sessão…</p>
-<button id="auth-retry" type="button" class="secondary" hidden>Recarregar</button>
-</div>
-</section>
+<body data-role="reader">
 <main id="workspace" hidden>
 <header><h1>Lexicon<span>.</span></h1><p>Learning Pythonics — A Relational Approach</p></header>
-<div class="account-bar"><div><strong id="account-role"></strong> · <span id="account-email"></span></div><button type="button" class="textbutton" id="account-logout">Sair</button></div>
+<div class="account-bar" data-owner-only><div><strong id="account-role"></strong> · <span id="account-email"></span></div><button type="button" class="textbutton" id="account-logout">Sair</button></div>
 <details class="cloud-panel" id="cloud-panel" data-owner-only>
 <summary>Minha conta e sincronização</summary>
 <p id="cloud-status" class="muted" role="status" aria-live="polite">Iniciando…</p>
@@ -136,7 +100,7 @@
 <div class="between"><button type="submit" class="primary" id="save">Adicionar conceito</button><button type="button" class="secondary" id="cancel-edit">Limpar formulário</button></div>
 </form>
 <div class="data-tools">
-<h2>Cadastros recentes</h2>
+<h2>Cadastros anteriores</h2>
 <button id="load-signups" type="button" class="secondary">Consultar respostas de cadastro</button>
 <p id="signup-list-status" class="muted" role="status"></p><ul id="signup-list"></ul>
 </div>
@@ -152,7 +116,24 @@
 <p class="muted">Essa opção descarta as alterações locais dos conceitos, mas mantém o progresso de revisão, a seleção, importância e confiança. Exporte um backup antes.</p>
 </div>
 </section>
-<footer><p>Lexicon · Learning Pythonics</p></footer>
+<footer>
+<p>Lexicon · Learning Pythonics</p>
+<details id="admin-access" class="admin-access" data-reader-only>
+<summary>Acesso administrativo</summary>
+<form id="otp-request">
+<label for="admin-email">E-mail</label>
+<input id="admin-email" type="email" autocomplete="email" required>
+<button type="submit" class="secondary" disabled>Enviar código de acesso</button>
+</form>
+<form id="otp-verify" hidden>
+<label for="admin-code">Código recebido por e-mail</label>
+<input id="admin-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+<button type="submit" class="primary" disabled>Entrar</button>
+<button type="button" id="otp-back" class="textbutton">Trocar e-mail ou solicitar outro código</button>
+</form>
+</details>
+<p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
+</footer>
 </main>
 </body>
 </html>
