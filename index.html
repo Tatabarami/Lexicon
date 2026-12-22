@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon — Learning Pythonics</title>
-<link rel="stylesheet" href="style.css?v=10.2">
+<link rel="stylesheet" href="style.css?v=10.2.1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="auth.js?v=8.1.1" defer></script>
 <script src="sync.js?v=10.0" defer></script>
@@ -74,9 +74,12 @@
 <div data-owner-only class="filter"><label for="study-confidence">Confiança</label><select id="study-confidence"><option value="">Todos os níveis</option><option value="0">Não avaliado</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
 <div data-owner-only class="filter"><label for="study-order">Ordem</label><select id="study-order"><option value="manual">Alfabética</option><option value="importance" selected>Importância</option><option value="confidence">Menor confiança</option><option value="interest">Maior interesse pessoal</option><option value="adaptive">Revisão adaptativa</option></select></div>
 <div class="study-summary" data-owner-only><div><strong id="due-count">0</strong><small>Para revisar</small></div><div><strong id="studied-count">0</strong><small>Já estudados</small></div><div><strong id="total-count">0</strong><small>Cartões da seleção</small></div></div>
-<div class="between"><label data-owner-only for="study-mode" class="sr-only">Modo de estudo</label><select data-owner-only id="study-mode"><option value="due">Revisão programada</option><option value="all" selected>Todos os classificados</option></select><button id="shuffle" class="secondary">Embaralhar</button></div>
-<div class="filter"><label for="study-format">Modalidade</label><select id="study-format"><option value="definition">Definição</option><option value="inverse">Inversa</option><option value="relational">Relacional</option><option value="differential">Diferencial</option><option value="applied">Aplicada</option><option value="inferential">Inferencial</option><option value="explanatory">Explicativa</option></select></div>
+<div class="study-toolbar">
+<div class="study-mode-control" data-owner-only><label for="study-mode" class="sr-only">Modo de estudo</label><select id="study-mode"><option value="due">Revisão programada</option><option value="all" selected>Todos os classificados</option></select></div>
+<div class="filter study-format-control"><label for="study-format">Modalidade</label><select id="study-format"><option value="definition">Definição</option><option value="inverse">Inversa</option><option value="relational">Relacional</option><option value="differential">Diferencial</option><option value="applied">Aplicada</option><option value="inferential">Inferencial</option><option value="explanatory">Explicativa</option></select></div>
 <p class="muted" id="progress" aria-live="polite"></p>
+<button type="button" id="shuffle" class="secondary">Embaralhar</button>
+</div>
 <button type="button" class="flashcard" id="card"><span id="face" class="eyebrow"></span><span id="card-text"></span><span id="card-example" class="muted"></span><span id="hint" class="hint"></span></button>
 <div id="recall-panel" class="recall-panel" hidden><label for="recall-answer">Minha tentativa (opcional, não é salva)</label><textarea id="recall-answer" rows="3" maxlength="4000" placeholder="Formule sua resposta antes de revelar…"></textarea></div>
 <div id="card-layers" hidden></div>

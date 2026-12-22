@@ -480,3 +480,52 @@ footer p { font-size:.78rem; margin:.2rem 0; }
 .token-legend code {background:#f8f2e7;padding:.2rem .35rem;border-radius:.2rem}
 .token-legend p {font-size:.8rem}
 @media(max-width:560px){.representation-selectors{grid-template-columns:1fr}.token-legend li{grid-template-columns:1fr;gap:.25rem}.token-legend code{justify-self:start}.representation-code{padding:.7rem;font-size:.82rem}}
+
+/* 10.2.1 — mobile flashcard toolbar.
+   Same controls and IDs; only layout changes. */
+.study-toolbar {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"mode shuffle" "format format" "progress progress";
+  align-items:center;
+  column-gap:.75rem;
+}
+.study-mode-control { grid-area:mode; min-width:0; }
+.study-mode-control select { max-width:100%; }
+.study-format-control { grid-area:format; min-width:0; }
+.study-toolbar #progress { grid-area:progress; }
+.study-toolbar #shuffle { grid-area:shuffle; justify-self:end; }
+body:not([data-role="owner"]) .study-toolbar {
+  grid-template-areas:"shuffle shuffle" "format format" "progress progress";
+}
+body:not([data-role="owner"]) .study-toolbar #shuffle { justify-self:start; }
+@media (max-width:560px) {
+  #flashcards > .filter, .study-format-control {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:.3rem;
+    margin-bottom:.85rem;
+    font-size:.83rem;
+  }
+  #flashcards > .filter select, .study-format-control select, .study-mode-control select {
+    width:100%; max-width:100%; min-width:0;
+    font-size:.9rem;
+    min-height:44px;
+  }
+  .study-toolbar {
+    grid-template-areas:"mode mode" "format format" "progress shuffle";
+    row-gap:.65rem;
+  }
+  body:not([data-role="owner"]) .study-toolbar {
+    grid-template-areas:"format format" "progress shuffle";
+  }
+  .study-format-control { margin-bottom:0; }
+  .study-toolbar #progress { margin:0; min-width:0; }
+  .study-toolbar #shuffle,
+  body:not([data-role="owner"]) .study-toolbar #shuffle {
+    justify-self:end;
+    min-height:44px;
+    padding:.45rem .8rem;
+    white-space:nowrap;
+  }
+}
