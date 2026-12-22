@@ -184,6 +184,35 @@ function mount(bridge){
   try{s.saved=bridge.complete(test);}catch(e){s.saved=false;s.error=e.message;}
  }
  function currentName(id,fallback){return context().concepts.find(c=>c.id===id)?.term||fallback;}
+ function historyChart(series){
+  const card=node("div",undefined,"assessment-chart");
+  const scroll=node("div",undefined,"assessment-chart-scroll");
+  const width=Math.max(330,series.length*43+65),height=232,left=34,right=22,top=16,bottom=183;
+  const svgEl=(tag,attrs={})=>{const el=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el;};
+  const svg=svgEl("svg",{width,height,viewBox:"0 0 "+width+" "+height,role:"group","aria-label":"Notas de todas as avaliações em ordem cronológica"});
+  const y=n=>bottom-n*(bottom-top)/10;
+  const x=i=>series.length===1?width/2:left+12+i*(width-left-right-12)/(series.length-1);
+  const label=(str,attrs)=>{const t=svgEl("text",attrs);t.textContent=str;return t;};
+  for(let n=0;n<=10;n+=2){
+   svg.append(svgEl("line",{x1:left,y1:y(n),x2:width-right,y2:y(n),class:"assessment-chart-grid"}),label(n,{x:left-8,y:y(n)+4,"text-anchor":"end",class:"assessment-chart-label"}));
+  }
+  if(series.length>1)svg.append(svgEl("polyline",{points:series.map((t,i)=>x(i)+","+y(score(t))).join(" "),class:"assessment-chart-line"}));
+  const detail=node("p",undefined,"assessment-chart-detail muted");detail.setAttribute("aria-live","polite");
+  const description=(t,i)=>"Avaliação "+(i+1)+" · "+new Date(t.at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+" · "+MODES[t.mode]+(t.category?" · "+t.category:"")+" · Nota "+score(t)+"/10";
+  const circles=[];
+  function select(i){circles.forEach((c,j)=>{c.classList.toggle("selected",i===j);c.setAttribute("aria-pressed",String(i===j));});detail.textContent=description(series[i],i);}
+  series.forEach((t,i)=>{
+   const px=x(i),py=y(score(t)),g=svgEl("g",{class:"assessment-chart-point",tabindex:"0",role:"button","aria-label":description(t,i),"aria-pressed":"false"});
+   const title=svgEl("title");title.textContent=description(t,i);
+   g.append(title,svgEl("circle",{cx:px,cy:py,r:12,class:"assessment-chart-hit"}),svgEl("circle",{cx:px,cy:py,r:5,class:"assessment-chart-dot"}));
+   g.addEventListener("click",()=>select(i));g.addEventListener("focus",()=>select(i));g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(i);}});circles.push(g);svg.append(g,label(i+1,{x:px,y:bottom+21,"text-anchor":"middle",class:"assessment-chart-label"}));
+  });
+  svg.append(label("Avaliação",{x:width/2,y:height-5,"text-anchor":"middle",class:"assessment-chart-label"}));
+  scroll.append(svg);card.append(scroll,detail);select(series.length-1);
+  // Keep the most recent point visible on small screens; the full series remains scrollable.
+  requestAnimationFrame(()=>{scroll.scrollLeft=scroll.scrollWidth;});
+  return card;
+ }
  function historyPanel(root,past){
   root.append(node("h3","Histórico"));
   if(!past.length){root.append(node("p","Ainda não há avaliações concluídas.","muted"));return;}
@@ -192,11 +221,12 @@ function mount(bridge){
   const totals=node("div",undefined,"assessment-summary");
   for(const [label,tests] of grouped){const div=node("div");div.append(node("strong",fmt(tests.reduce((n,t)=>n+score(t),0)/tests.length)+"/10"),node("small",label+" · "+tests.length+" teste(s)"));totals.append(div);}
   root.append(totals);
-  const latestLabel=MODES[latest[0].mode]+(latest[0].category?" · "+latest[0].category:"");
-  const series=grouped.get(latestLabel).slice(0,12).reverse();
-  if(series.length>1){root.append(node("h3","Evolução · "+latestLabel));const trend=node("div",undefined,"assessment-trend");for(const t of series){const bar=node("progress");bar.max=10;bar.value=score(t);bar.className="assessment-progress";const item=node("div",undefined,"assessment-history-row");item.append(node("span",new Date(t.at).toLocaleDateString("pt-BR")),bar,node("strong",score(t)+"/10"));trend.append(item);}root.append(trend);}
+  // One chronological series across every modality/category in this workspace.
+  const series=latest.slice().reverse();
+  root.append(node("h3","Evolução das avaliações"));
+  root.append(historyChart(series));
   const table=node("div",undefined,"assessment-history");
-  for(const t of latest.slice(0,30)){const row=node("div",undefined,"assessment-history-row");row.append(node("span",new Date(t.at).toLocaleDateString("pt-BR")+" · "+MODES[t.mode]+(t.category?" · "+t.category:"")),node("strong",score(t)+"/10"));table.append(row);}root.append(table);
+  for(let i=0;i<Math.min(30,latest.length);i++){const t=latest[i],row=node("div",undefined,"assessment-history-row");row.append(node("span","Nº "+(latest.length-i)+" · "+new Date(t.at).toLocaleDateString("pt-BR")+" · "+MODES[t.mode]+(t.category?" · "+t.category:"")),node("strong",score(t)+"/10"));table.append(row);}root.append(table);
   const m=metrics(past),recurring=m.terms.filter(x=>x.total>=3&&x.errors>=2);
   root.append(node("h3","Erros recorrentes"));
   if(!recurring.length)root.append(node("p","Aparecem após pelo menos 3 apresentações e 2 erros do mesmo conceito.","muted"));

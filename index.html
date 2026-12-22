@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon</title>
+<meta name="lexicon-offline-version" content="12.1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://gonyshbafxtjjargilcx.supabase.co; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'self'">
-<link rel="stylesheet" href="style.css?v=12.0">
+<link rel="stylesheet" href="style.css?v=12.1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="auth.js?v=11-beta2" defer></script>
+<script src="auth.js?v=12.1" defer></script>
 <script src="graph.js?v=10.0" defer></script>
-<script src="assessment.js?v=12.0.1" defer></script>
+<script src="assessment.js?v=12.1" defer></script>
 <script src="learning.js?v=12.0.1" defer></script>
 <script src="comparisons.js?v=11.2" defer></script>
 <script src="representations.js?v=10.2" defer></script>
@@ -19,6 +20,7 @@
 <script src="sync-python.js?v=11-beta2" defer></script>
 <script src="sync-workspace.js?v=11.1-beta2" defer></script>
 <script src="script.js?v=12.0.1" defer></script>
+<script src="offline.js?v=12.1" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -28,6 +30,10 @@
   <div id="workspace-list" class="workspace-options" role="group" aria-label="Selecionar workspace"></div>
 </details>
 <h1>Lexicon<span>.</span></h1><p>Relational Knowledge System - A Tailored Approach</p><p id="workspace-subtitle" hidden></p>
+<div class="offline-controls">
+  <button type="button" id="offline-toggle" class="textbutton">Continuar offline</button>
+  <p id="offline-status" class="muted" role="status" aria-live="polite" hidden></p>
+</div>
 </header>
 <div class="account-bar" data-auth-only><div><strong id="account-role"></strong> · <span id="account-email"></span></div><button type="button" class="textbutton" id="account-logout">Sair</button></div>
 <details class="cloud-panel" id="cloud-panel" data-auth-only>

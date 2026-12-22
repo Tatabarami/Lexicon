@@ -112,6 +112,11 @@ $("load-signups").addEventListener("click",async()=>{
     $("signup-list-status").textContent=(data||[]).length+" contas anteriores.";
   }catch(error){$("signup-list-status").textContent="Não foi possível listar os cadastros.";}
 });
+// Offline study never creates a Supabase client or treats cached identity as authorization.
+if(new URLSearchParams(location.search).get("offline")==="1"){
+  $("admin-access").hidden=true;
+  lock(false);activate(reader);return;
+}
 if(!window.supabase||typeof window.supabase.createClient!=="function"){
   message("A administração está temporariamente indisponível. A consulta pública continua disponível.");
   lock(false);activate(reader);return;

@@ -590,3 +590,19 @@ body:not([data-role="reader"]) [data-guest-only] {display:none !important;}
 .assessment-review-banner { padding:.65rem .8rem; margin-bottom:.8rem; background:var(--soft); border:1px solid var(--line); border-radius:.4rem; }
 #assessment-content > button { margin:.45rem .5rem .45rem 0; }
 @media(max-width:560px){.assessment-option {font-size:.92rem;} #assessment h2 {font-size:1.15rem;} .assessment-history-row {font-size:.88rem;} }
+
+/* Unified assessment history and opt-in offline study. */
+.offline-controls { margin-top:.65rem; }
+.offline-controls .textbutton { font-size:.86rem; }
+.offline-controls p { margin:.3rem 0 0; font-size:.83rem; }
+.assessment-chart { background:var(--surface); border:1px solid var(--line); border-radius:.45rem; padding:.6rem; margin:.6rem 0 1rem; }
+.assessment-chart-scroll { overflow-x:auto; }
+.assessment-chart-scroll svg { display:block; min-width:100%; }
+.assessment-chart-grid { stroke:var(--line); stroke-width:1; }
+.assessment-chart-line { fill:none; stroke:var(--accent); stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; }
+.assessment-chart-label { fill:var(--muted); font:11px Tahoma,Verdana,sans-serif; }
+.assessment-chart-dot { fill:var(--surface); stroke:var(--accent); stroke-width:2; }
+.assessment-chart-point { cursor:pointer; outline:none; }
+.assessment-chart-hit { fill:transparent; }
+.assessment-chart-point.selected .assessment-chart-dot,.assessment-chart-point:focus-visible .assessment-chart-dot { fill:var(--accent); stroke:var(--text); stroke-width:2.5; }
+.assessment-chart-detail { margin:.5rem .4rem .2rem; font-size:.86rem; min-height:2.7em; }
