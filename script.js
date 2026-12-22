@@ -170,7 +170,7 @@ function validate(array) {
     const id=typeof c.id==="string" && /^[a-z0-9-]+$/.test(c.id) ? c.id : slug(c.term);
     if(ids.has(id)) throw Error("ID duplicado: "+id);
     ids.add(id);
-    return {id,term:c.term.trim(),definition:c.definition.trim(),deepDefinition:typeof c.deepDefinition==="string"?c.deepDefinition.trim():"",referenceDefinition:typeof c.referenceDefinition==="string"?c.referenceDefinition.trim():"",deepSource:safeSource(c.deepSource),referenceSource:safeSource(c.referenceSource),example:typeof c.example==="string"?c.example:"",category:typeof c.category==="string"&&c.category.trim()?c.category.trim():"Geral",related:Array.isArray(c.related)?[...new Set(c.related.filter(x=>typeof x==="string"&&x!==id))]:[],...(c.reactivated===true?{reactivated:true}:{}),...(c.contentVersion===7?{contentVersion:7}:{})};
+    return {id,term:c.term.trim(),definition:c.definition.trim(),deepDefinition:typeof c.deepDefinition==="string"?c.deepDefinition.trim():"",referenceDefinition:typeof c.referenceDefinition==="string"?c.referenceDefinition.trim():"",deepSource:safeSource(c.deepSource),referenceSource:safeSource(c.referenceSource),example:typeof c.example==="string"?c.example:"",category:typeof c.category==="string"&&c.category.trim()?c.category.trim():"Geral",related:Array.isArray(c.related)?[...new Set(c.related.filter(x=>typeof x==="string"&&x!==id))]:[],...(c.reactivated===true?{reactivated:true}:{}),...(c.contentVersion===7?{contentVersion:7}:{}),...(typeof c.englishTerm==="string"&&c.englishTerm.trim()?{englishTerm:c.englishTerm.trim()}:{})};
   });
 }
 function safeSource(value){
@@ -327,7 +327,7 @@ function loadWorkspaceConcepts(){
   archived=[];
   conceptById=new Map(concepts.map(c=>[c.id,c]));
   searchIndex=new Map(concepts.map(c=>[
-    c.id,norm([c.term,c.definition,c.deepDefinition,c.referenceDefinition,c.example,c.category,
+    c.id,norm([c.term,c.englishTerm,c.definition,c.deepDefinition,c.referenceDefinition,c.example,c.category,
       ...c.related.map(id=>conceptById.get(id)?.term||"")].join(" "))
   ]));
   activeIds=new Set(concepts.map(c=>c.id));updateCategories();
@@ -346,7 +346,7 @@ function loadPrivatePython() {
   archived=all.filter(c=>!activeIds.has(c.id));
   conceptById=new Map(all.map(c=>[c.id,c]));
   searchIndex=new Map(all.map(c=>[
-    c.id,norm([c.term,c.definition,c.deepDefinition,c.referenceDefinition,c.example,c.category,
+    c.id,norm([c.term,c.englishTerm,c.definition,c.deepDefinition,c.referenceDefinition,c.example,c.category,
       ...c.related.map(id=>{const related=conceptById.get(id);return related?related.term:"";})
     ].join(" "))
   ]));
@@ -354,11 +354,19 @@ function loadPrivatePython() {
 }
 function loadPrivateCatalog(){
   const map=new Map(registry.listConcepts(workspaceId).map(c=>[c.id,c]));
-  for(const c of local.overrides)map.set(c.id,withPublicDefaults(c,map.get(c.id)));
+  for(const c of local.overrides){
+    const published=map.get(c.id);
+    let merged=withPublicDefaults(c,published);
+    if(workspaceId==="olfato"&&published?.englishTerm){
+      // Translate the previous published label on display only; do not overwrite a custom owner label.
+      merged={...merged,englishTerm:published.englishTerm,term:norm(c.term)===norm(published.englishTerm)?published.term:merged.term};
+    }
+    map.set(c.id,merged);
+  }
   concepts=[...map.values()].sort((a,b)=>collator.compare(a.term,b.term));
   activeIds=new Set(concepts.map(c=>c.id));archived=[];
   conceptById=new Map(concepts.map(c=>[c.id,c]));
-  searchIndex=new Map(concepts.map(c=>[c.id,norm([c.term,c.definition,c.deepDefinition,c.referenceDefinition,c.example,c.category,...c.related.map(id=>conceptById.get(id)?.term||"")].join(" "))]));
+  searchIndex=new Map(concepts.map(c=>[c.id,norm([c.term,c.englishTerm,c.definition,c.deepDefinition,c.referenceDefinition,c.example,c.category,...c.related.map(id=>conceptById.get(id)?.term||"")].join(" "))]));
   updateCategories();
 }
 function refreshWorkspaceCloud(){
@@ -528,7 +536,7 @@ function renderDictionary(focusLetter=false){
     else if(workspaceId==="olfato"&&olfactoryMetadata.has(c.id))actions.append(button("Ver representação",()=>openRepresentation(c.id)));
     else if(workspaceId==="python"&&window.LexiconRepresentations?.get(c.id)&&activeIds.has(c.id))actions.append(button("Ver código",()=>openRepresentation(c.id)));
     head.append(title,actions);
-    article.append(head,el("p",readableDefinition(c.definition)||"Definição pendente",c.definition?"":"pending"));
+    article.append(head,el("p",L.questionText(c)||"Definição pendente",c.definition?"":"pending"));
     const layers=definitionLayers(c);if(layers)article.append(layers);
     if(c.example)article.append(el("p",c.example,"example"));
     article.append(el("span",c.category,"category"));
@@ -639,7 +647,7 @@ function renderRepresentations(){
   const head=el("div",undefined,"representation-heading");
   head.append(el("h3",c.term),button("Abrir verbete",()=>showConcept(id)));root.append(head);
   if(!items){root.append(el("p","Este conceito ainda não tem representações curadas.","muted"));return;}
-  root.append(el("p",readableDefinition(c.definition)||"Definição pendente."));
+  root.append(el("p",L.questionText(c)||"Definição pendente."));
   for(const [index,item] of items.entries()){
     const article=el("article",undefined,"representation-example");
     article.append(el("h4","Situação "+(index+1)+" · "+item.title));
@@ -721,8 +729,8 @@ function renderCompare(){
   const row=el("div",undefined,"comparison-grid");
   for(const c of [first,second]){
     const box=el("article",undefined,"comparison-item");
-    box.append(el("h2",c.term),el("p",r?(c.id===r.a?r.aText:r.bText):readableDefinition(c.definition)||"Definição pendente."));
-    if(r){const def=el("details",undefined,"definition-layer");def.append(el("summary","Consultar definição do verbete"),el("p",readableDefinition(c.definition)||"Definição pendente."));const layers=definitionLayers(c);if(layers)def.append(layers);box.append(def);}
+    box.append(el("h2",c.term),el("p",r?(c.id===r.a?r.aText:r.bText):L.questionText(c)||"Definição pendente."));
+    if(r){const def=el("details",undefined,"definition-layer");def.append(el("summary","Consultar definição do verbete"),el("p",L.questionText(c)||"Definição pendente."));const layers=definitionLayers(c);if(layers)def.append(layers);box.append(def);}
     else{const layers=definitionLayers(c);if(layers)box.append(layers);if(c.example)box.append(el("p",c.example,"example"));}
     box.append(button("Abrir verbete",()=>showConcept(c.id)));
     row.append(box);
@@ -911,10 +919,11 @@ function renderCard(){
   $("card").setAttribute("aria-controls","card-layers");
   $("card-layers").hidden=!c||!revealed;$("card-layers").replaceChildren();
   if(c&&revealed){const layers=definitionLayers(c,true);if(layers)$("card-layers").append(layers);if(CAN_WRITE&&ownerMode&&(!c.definition||!c.deepDefinition||!c.referenceDefinition))$("card-layers").append(button("Editar explicações",()=>openEditor(c)));const items=c.related.map(id=>conceptById.get(id)).filter(Boolean);if(items.length){const row=el("div",undefined,"related");row.append(el("span","Conceitos relacionados:","muted"));for(const item of items)row.append(button(item.term,()=>showConcept(item.id)));$("card-layers").append(row);}}
-  $("card-importance").hidden=!c||!studyView();$("card-importance").replaceChildren();if(c&&studyView())$("card-importance").append(importanceControl(c,()=>cardRatingChanged(c)));
-  $("card-interest").hidden=!c||!studyView();$("card-interest").replaceChildren();if(c&&studyView())$("card-interest").append(interestControl(c,()=>cardRatingChanged(c)));
-  $("card-confidence").hidden=!c||!studyView();$("card-confidence").replaceChildren();
-  if(c&&studyView())$("card-confidence").append(confidenceControl(c,()=>cardRatingChanged(c)));
+  const showRatings=!!c&&studyView()&&(revealed||studyFormat()!=="inverse");
+  $("card-importance").hidden=!showRatings;$("card-importance").replaceChildren();if(showRatings)$("card-importance").append(importanceControl(c,()=>cardRatingChanged(c)));
+  $("card-interest").hidden=!showRatings;$("card-interest").replaceChildren();if(showRatings)$("card-interest").append(interestControl(c,()=>cardRatingChanged(c)));
+  $("card-confidence").hidden=!showRatings;$("card-confidence").replaceChildren();
+  if(showRatings)$("card-confidence").append(confidenceControl(c,()=>cardRatingChanged(c)));
   $("grades").hidden=!CAN_WRITE||!studyView()||!c||!revealed||(!c.definition&&!c.comparison);
   $("prev").disabled=!c||position===0;$("next").disabled=!c||position===queue.length-1;
   $("shuffle").disabled=queue.length<2;

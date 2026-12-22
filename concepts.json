@@ -452,7 +452,7 @@
   {
     "id": "literal",
     "term": "Literal",
-    "definition": "Notação textual que expressa diretamente um valor.",
+    "definition": "Notação textual que expressa diretamente um valor sem recorrer a um nome.",
     "example": "",
     "category": "Language structure and lexical analysis",
     "related": [
@@ -576,7 +576,7 @@
   {
     "id": "interactive-mode",
     "term": "Interactive mode",
-    "definition": "Modo em que o interpretador recebe e executa comandos interativamente.",
+    "definition": "Forma de execução em que o interpretador recebe comandos e apresenta os resultados à medida que são inseridos.",
     "example": "",
     "category": "Execution model",
     "related": [
@@ -1148,7 +1148,7 @@
   {
     "id": "attribute",
     "term": "Attribute",
-    "definition": "Valor associado a um objeto e acessível por nome de atributo.",
+    "definition": "Valor associado a um objeto e acessível por um nome definido nele ou em seu tipo.",
     "example": "",
     "category": "Objects and data types",
     "related": [
@@ -1328,7 +1328,7 @@
   {
     "id": "integer",
     "term": "Integer",
-    "definition": "Tipo numérico que representa números inteiros.",
+    "definition": "Tipo numérico que representa valores sem parte fracionária.",
     "example": "",
     "category": "Objects and data types",
     "related": [
@@ -1346,7 +1346,7 @@
   {
     "id": "floating-point-number",
     "term": "Floating-point number",
-    "definition": "Número representado em ponto flutuante, geralmente com precisão finita.",
+    "definition": "Representação numérica de precisão geralmente finita que utiliza significando e expoente.",
     "example": "",
     "category": "Objects and data types",
     "related": [
@@ -1599,7 +1599,7 @@
   {
     "id": "subscription",
     "term": "Subscription",
-    "definition": "Operação de acesso a um objeto por chave, índice ou outro argumento de subscrição.",
+    "definition": "Operação de acesso a um objeto por chave, índice ou outro argumento entre colchetes.",
     "example": "",
     "category": "Objects and data types",
     "related": [
@@ -1850,7 +1850,7 @@
   {
     "id": "operator-precedence",
     "term": "Operator precedence",
-    "definition": "Regra que determina o agrupamento de operadores numa expressão sem delimitadores explícitos.",
+    "definition": "Regra que determina quais operações se agrupam primeiro em uma expressão sem delimitadores explícitos.",
     "example": "",
     "category": "Operators and expressions",
     "related": [
@@ -2336,7 +2336,7 @@
   {
     "id": "parameter-binding",
     "term": "Parameter binding",
-    "definition": "Processo que associa os argumentos concretos aos parâmetros formais.",
+    "definition": "Processo que associa os valores de uma chamada aos nomes formais da função.",
     "example": "",
     "category": "Functions and functional programming",
     "related": [
@@ -2588,7 +2588,7 @@
   {
     "id": "generator-function",
     "term": "Generator function",
-    "definition": "Função cuja execução produz um objeto gerador.",
+    "definition": "Função que, quando chamada, devolve um iterador cuja execução pode ser suspensa e retomada.",
     "example": "",
     "category": "Iteration and comprehensions",
     "related": [
@@ -2732,7 +2732,7 @@
   {
     "id": "instantiation",
     "term": "Instantiation",
-    "definition": "Processo de criar uma instância a partir de uma classe.",
+    "definition": "Processo de criar um novo objeto a partir de uma classe.",
     "example": "",
     "category": "Object-oriented programming",
     "related": [
@@ -3074,7 +3074,7 @@
   {
     "id": "exception",
     "term": "Exception",
-    "definition": "Objeto que representa uma situação excepcional sinalizada durante a execução.",
+    "definition": "Objeto que sinaliza uma condição que interrompe ou modifica o fluxo normal de execução.",
     "example": "",
     "category": "Errors and exception handling",
     "related": [
@@ -3289,7 +3289,7 @@
   {
     "id": "import-statement",
     "term": "Import statement",
-    "definition": "Instrução que aciona a importação e estabelece vinculações no namespace.",
+    "definition": "Instrução que carrega ou recupera módulos e estabelece vinculações no namespace.",
     "example": "",
     "category": "Modules, packages and environments",
     "related": [
@@ -3450,7 +3450,7 @@
   {
     "id": "format-specification",
     "term": "Format specification",
-    "definition": "Descrição de como um valor deve ser apresentado ao ser formatado.",
+    "definition": "Descrição das regras de apresentação de um valor, como largura, alinhamento ou precisão.",
     "example": "",
     "category": "Input, output and persistence",
     "related": [

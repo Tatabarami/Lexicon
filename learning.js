@@ -70,15 +70,32 @@ function priority(state,progress,id,importance,confidence,interest,now=Date.now(
   return importance*(6-(confidence||1))+interest*.8+weakness*12+elapsed*.15+overdue*.5;
 }
 function text(s){return String(s||"").replace(/^[ \t]*Relações:[^\r\n]*(?:\r?\n|$)/gmi,"").trim();}
+// Remove only explicit labels or answer prefixes; preserve the semantic explanation.
+function questionText(c){
+  const normalize=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const aliases=[c.term,c.englishTerm,c.translation,c.category,...(String(c.term||"").match(/\([^)]*\)/g)||[]).map(s=>s.slice(1,-1)),String(c.term||"").split(" (")[0]].filter(Boolean).map(normalize);
+  let value=text(c.definition);
+  // Label-only lines are metadata, not the definition. An inline label may precede a real definition.
+  value=value.replace(/^[ \t]*(?:Categoria|Tradução(?: em português)?|Termo em inglês):[^\r\n]*(?:\r?\n|$)/gmi,(line)=>{
+    const split=line.trim().match(/^[^:]+:\s*(.*?)\s+[—–-]\s+(.+)$/);
+    return split&&aliases.includes(normalize(split[1]))?split[2]+"\n":"";
+  }).trim();
+  for(let i=0;i<3;i++){
+    const m=value.match(/^([^\n:—–]+?)\s*(?:\s+[—–-]\s+|:\s+)([\s\S]+)$/);
+    if(!m||!aliases.includes(normalize(m[1])))break;
+    value=m[2].trim();
+  }
+  return value;
+}
 function paired(c,map){
   return (c.related||[]).map(id=>map.get(id)).find(n=>n&&n.definition)||null;
 }
 function prompt(c,mode,map){
-  const def=text(c.definition)||"Definição ainda não cadastrada.", term=c.term;
+  const def=questionText(c)||"Definição ainda não cadastrada.", term=c.term;
   const pair=mode==="relational"||mode==="differential"?paired(c,map):null;
   const pairText=pair?pair.term+" — "+text(pair.definition):"Não existe uma conexão ativa com definição cadastrada.";
   switch(mode){
-    case "inverse":return{question:def,answer:term,detail:"Compare sua resposta com o termo.",pair:null};
+    case "inverse":return{question:questionText(c)||"Definição ainda não cadastrada.",answer:term,detail:"Compare sua resposta com o termo.",pair:null};
     case "relational":return{question:pair?"Como "+term+" se relaciona com "+pair.term+"?":"A quais conceitos "+term+" se conecta?",answer:term+" — "+def+"\n\n"+pairText,detail:"Confronte as definições e consulte a relação no Knowledge Graph. Não há correção automática.",pair};
     case "differential":return{question:pair?"Distinga "+term+" de "+pair.term+".":"Distinga "+term+" de um conceito semelhante.",answer:term+" — "+def+"\n\n"+pairText,detail:"Identifique a diferença de natureza, função ou mecanismo.",pair};
     case "applied":return{question:"Em que situação você utilizaria "+term+"? Dê um exemplo.",answer:def+(c.example?"\n\nExemplo: "+c.example:""),detail:"Use a definição como parâmetro para avaliar a aplicação.",pair:null};
@@ -87,5 +104,5 @@ function prompt(c,mode,map){
     default:return{question:term,answer:def,detail:"",pair:null};
   }
 }
-window.LexiconLearning=Object.freeze({MODES,TYPES,GRADE,blank,validate,merge,addNote,latest,notesFor,recordRating,recordReview,priority,prompt});
+window.LexiconLearning=Object.freeze({MODES,TYPES,GRADE,blank,validate,merge,addNote,latest,notesFor,recordRating,recordReview,priority,prompt,questionText});
 })();

@@ -13,7 +13,7 @@ const stop=new Set("a o as os de da do das dos em no na nos nas para por com que
 const words=s=>new Set(norm(s).split(" ").filter(t=>t.length>2&&!stop.has(t)));
 function overlap(a,b){const x=words(a),y=words(b);let n=0;for(const t of x)if(y.has(t))n++;return n/Math.max(1,Math.min(x.size,y.size));}
 function shuffle(xs,rng=Math.random){const a=xs.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function visibleQuestion(c){return String(c.definition||"").replace(/^[ \t]*Relações:[^\r\n]*(?:\r?\n|$)/gmi,"").trim();}
+function visibleQuestion(c){return window.LexiconLearning.questionText(c);}
 function containsPhrase(s,phrase){return !!phrase&&(" "+s+" ").includes(" "+phrase+" ");}
 // For short translations, shared gloss phrases can make otherwise plausible distractors valid answers.
 // Avoid close synonyms and near-identical technical definitions rather than guess a distinction.
@@ -45,7 +45,8 @@ function questionBank(workspace,concepts,comparisons=[]){
  const out=[];
  for(const a of byId.values()){
   const definition=visibleQuestion(a),prompt=norm(definition),name=norm(a.term);
-  if(!prompt||containsPhrase(prompt,name))continue;
+  const aliases=[name,norm(a.englishTerm),norm(a.translation),norm(a.term.split(" (")[0]),...(a.term.match(/\([^)]*\)/g)||[]).map(norm)].filter(Boolean);
+  if(!prompt||aliases.some(alias=>containsPhrase(prompt,alias)))continue;
   const nearby=families.get(a.id)||new Set();
   const pairs=pairMap.get(a.id)||new Map();
   const linked=new Set(a.related||[]);
@@ -153,7 +154,7 @@ function mount(bridge){
  function question(root,s){
   const q=s.questions[s.index],a=s.answered?s.answers.at(-1):null;
   root.append(node("p","Pergunta "+(s.index+1)+" de "+N,"muted"));
-  const progress=node("progress");progress.max=N;progress.value=s.answers.length;progress.className="assessment-progress";progress.setAttribute("aria-label","Perguntas respondidas");root.append(progress,node("p",q.category,"muted"),node("h2",q.definition));
+  const progress=node("progress");progress.max=N;progress.value=s.answers.length;progress.className="assessment-progress";progress.setAttribute("aria-label","Perguntas respondidas");root.append(progress,node("h2",q.definition));
   const opts=node("div",undefined,"assessment-options");
   q.options.forEach((o,i)=>{
    const b=btn(String.fromCharCode(65+i)+". "+o.term,()=>{
@@ -182,6 +183,7 @@ function mount(bridge){
   s.completed=test;
   try{s.saved=bridge.complete(test);}catch(e){s.saved=false;s.error=e.message;}
  }
+ function currentName(id,fallback){return context().concepts.find(c=>c.id===id)?.term||fallback;}
  function historyPanel(root,past){
   root.append(node("h3","Histórico"));
   if(!past.length){root.append(node("p","Ainda não há avaliações concluídas.","muted"));return;}
@@ -198,12 +200,12 @@ function mount(bridge){
   const m=metrics(past),recurring=m.terms.filter(x=>x.total>=3&&x.errors>=2);
   root.append(node("h3","Erros recorrentes"));
   if(!recurring.length)root.append(node("p","Aparecem após pelo menos 3 apresentações e 2 erros do mesmo conceito.","muted"));
-  else for(const row of recurring.slice(0,20)){const line=node("div",undefined,"assessment-history-row");line.append(btn(row.term,()=>bridge.openConcept(row.id),"textbutton"),node("span",row.errors+"/"+row.total+" · "+Math.round(row.errors/row.total*100)+"%"));root.append(line);}
+  else for(const row of recurring.slice(0,20)){const line=node("div",undefined,"assessment-history-row");line.append(btn(currentName(row.id,row.term),()=>bridge.openConcept(row.id),"textbutton"),node("span",row.errors+"/"+row.total+" · "+Math.round(row.errors/row.total*100)+"%"));root.append(line);}
   if(recurring.length)root.append(btn("Revisar erros recorrentes",()=>bridge.review(recurring.map(r=>r.id))));
   root.append(node("h3","Confusões entre conceitos"));
   const pairs=m.confusions.filter(p=>p.count>=2);
   if(!pairs.length)root.append(node("p","Identificadas após duas confusões na mesma direção.","muted"));
-  else for(const p of pairs.slice(0,15)){const row=node("div",undefined,"assessment-history-row");row.append(btn(p.term+" → "+p.chosenTerm,()=>bridge.compare(p.id,p.chosenId),"textbutton"),node("span",p.count+" vezes"));root.append(row);}
+  else for(const p of pairs.slice(0,15)){const row=node("div",undefined,"assessment-history-row");row.append(btn(currentName(p.id,p.term)+" → "+currentName(p.chosenId,p.chosenTerm),()=>bridge.compare(p.id,p.chosenId),"textbutton"),node("span",p.count+" vezes"));root.append(row);}
   root.append(node("h3","Confiança × desempenho"));
   const cal=m.calibration;
   root.append(node("p","Confiança 4–5: "+cal.highCorrect+" acertos e "+cal.highWrong+" erros. Confiança 1–2: "+cal.lowCorrect+" acertos e "+cal.lowWrong+" erros.","muted"),node("p","Confiança 3: "+cal.medium+" respostas; não avaliado: "+cal.unrated+". A confiança pessoal não é alterada pelo teste.","muted"));

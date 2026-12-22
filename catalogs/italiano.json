@@ -254,7 +254,7 @@
   {
     "id": "it-convincere",
     "term": "convincere",
-    "definition": "convencer",
+    "definition": "Levar alguém a aceitar uma ideia ou agir mediante razões.",
     "deepDefinition": "Indurre qualcuno a cambiare idea.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim convincĕre, composto de con- e vincĕre.\n\nUso e nuances\nConvincere qualcuno di qualcosa ou a fare qualcosa diferencia crença e ação.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nNon sono riuscito a convincerlo a restare.\nMi hai convinto.",
     "referenceSource": "https://www.treccani.it/vocabolario/convincere/",
@@ -348,7 +348,7 @@
   {
     "id": "it-fingere",
     "term": "fingere",
-    "definition": "fingir",
+    "definition": "Simular uma atitude, situação ou estado que não é verdadeiro.",
     "deepDefinition": "Mostrare qualcosa che non corrisponde alla realtà.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: latim fingĕre.\n\nUso e nuances\nFingere di + infinitivo ou che + oração; diferencia simular de inventar narrativamente.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nHa finto di non sentire la domanda.\nFinge di non capire.",
     "referenceSource": "https://www.treccani.it/vocabolario/fingere/",
@@ -387,7 +387,7 @@
   {
     "id": "it-frequentare",
     "term": "frequentare",
-    "definition": "frequentar, conviver",
+    "definition": "Ir habitualmente a um lugar ou manter convivência regular com alguém.",
     "deepDefinition": "Andare abitualmente in un luogo o vedere una persona.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim frequentare, derivado de frequens -entis.\n\nUso e nuances\nRegência direta para lugar, curso ou pessoa; não confundir com advérbio frequente.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nDa settembre frequento un laboratorio di fonetica.\nFrequento un corso serale.",
     "referenceSource": "https://www.treccani.it/vocabolario/frequentare/",
@@ -533,7 +533,7 @@
   {
     "id": "it-iscriversi",
     "term": "iscriversi",
-    "definition": "inscrever-se",
+    "definition": "Registrar-se como participante de um curso, organização ou atividade.",
     "deepDefinition": "Registrarsi per partecipare a un'attività.",
     "referenceDefinition": "Origem e formação\nFormação reconhecível: iscrivere + si. Esta análise morfológica não estabelece a data de origem nem toda a evolução semântica.\n\nUso e nuances\nIscrivere + si; iscriversi a ou in conforme instituição/lista; processo administrativo.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nMi sono iscritto al corso di italiano.\nMi iscrivo al corso.",
     "referenceSource": "https://dizionario.internazionale.it/parola/iscriversi",
@@ -551,7 +551,7 @@
   {
     "id": "it-lanciare",
     "term": "lanciare",
-    "definition": "lançar, arremessar",
+    "definition": "Arremessar algo ou dar início público a uma iniciativa.",
     "deepDefinition": "Gettare qualcosa o avviare un'iniziativa.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: latim tardio lanceare, derivado de lancĕa.\n\nUso e nuances\nLançar fisicamente ou iniciar campanha, proposta ou produto.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nL'associazione ha lanciato una nuova iniziativa.\nLancia la palla.",
     "referenceSource": "https://www.treccani.it/vocabolario/lanciare/",
@@ -623,7 +623,7 @@
   {
     "id": "it-mantenere",
     "term": "mantenere",
-    "definition": "manter",
+    "definition": "Conservar algo em determinado estado ou garantir sua continuidade.",
     "deepDefinition": "Conservare una condizione o rispettare una promessa.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: latim manu tenere.\n\nUso e nuances\nConservar estado, cumprir promessa ou sustentar alguém; manter promessa é mantenere una promessa.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nÈ importante mantenere la calma.\nMantieni la promessa.",
     "referenceSource": "https://www.treccani.it/vocabolario/mantenere/",
@@ -677,7 +677,7 @@
   {
     "id": "it-muovere",
     "term": "muovere",
-    "definition": "mover",
+    "definition": "Fazer algo mudar de posição ou pôr em movimento.",
     "deepDefinition": "Cambiare la posizione di qualcosa.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: latim movēre, com mutamento di coniug.\n\nUso e nuances\nDeslocar algo; muoversi indica mover-se, mobilizar-se ou apressar-se.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nMuoviti, altrimenti perdiamo il treno.\nMuovi il tavolo.",
     "referenceSource": "https://www.treccani.it/vocabolario/muovere/",
@@ -713,7 +713,7 @@
   {
     "id": "it-occuparsi",
     "term": "occuparsi",
-    "definition": "ocupar-se de",
+    "definition": "Dedicar atenção ou trabalho a uma pessoa, tarefa ou assunto.",
     "deepDefinition": "Prendersi cura di qualcosa o gestire un compito.",
     "referenceDefinition": "Origem e formação\nFormação reconhecível: occupare + si. Esta análise morfológica não estabelece a data de origem nem toda a evolução semântica.\n\nUso e nuances\nOccupare + si; occuparsi di indica cuidar de assunto ou atuar profissionalmente.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nMi occupo io della prenotazione.\nMi occupo io della spesa.",
     "referenceSource": "https://dizionario.internazionale.it/parola/occuparsi",
@@ -731,7 +731,7 @@
   {
     "id": "it-osare",
     "term": "osare",
-    "definition": "ousar",
+    "definition": "Ter coragem de fazer algo arriscado ou incomum.",
     "deepDefinition": "Avere il coraggio di fare qualcosa.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: latim vulgar ausare, derivado de ausus, particípio passado de audere.\n\nUso e nuances\nOsare + infinitivo, correr risco ou ter audácia; pode aparecer como desafio.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nNon osavo chiedere un altro favore.\nNon oso chiederglielo.",
     "referenceSource": "https://www.treccani.it/vocabolario/osare/",
@@ -788,7 +788,7 @@
   {
     "id": "it-passare",
     "term": "passare",
-    "definition": "passar, ir buscar/visitar",
+    "definition": "Transitar, atravessar ou ir a determinado lugar para buscar algo ou visitar alguém.",
     "deepDefinition": "Spostarsi attraverso un luogo o fermarsi brevemente.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: latim *passare, derivado de passus -us.\n\nUso e nuances\nIndica passagem espacial, temporal, visita breve ou transferência; complemento muda acepção.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nPasso da te dopo il lavoro.\nPasso da te alle sei.",
     "referenceSource": "https://www.treccani.it/vocabolario/passare/",
@@ -824,7 +824,7 @@
   {
     "id": "it-perdere",
     "term": "perdere",
-    "definition": "perder",
+    "definition": "Deixar de possuir algo, não encontrar ou não vencer.",
     "deepDefinition": "Non avere più qualcosa o mancare un'occasione.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: latim perdĕre, composto de per-, indicante deviazione, e dare.\n\nUso e nuances\nPerder objeto, oportunidade, tempo ou partida; perdersi pode indicar perder-se.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nSbrigati, non voglio perdere il treno.\nHo perso il treno.",
     "referenceSource": "https://www.treccani.it/vocabolario/perdere/",
@@ -1462,7 +1462,7 @@
   {
     "id": "it-avviso",
     "term": "avviso",
-    "definition": "aviso, comunicado",
+    "definition": "Comunicado que chama a atenção para uma informação relevante.",
     "deepDefinition": "Una comunicazione breve che informa o avverte.",
     "referenceDefinition": "Origem e formação\nDo francês antigo avis, ligado à expressão ce m’est à vis, que remonta à ideia latina de parecer.\n\nUso e nuances\nAviso, comunicado ou opinião em a mio avviso.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nA mio avviso, manca un'informazione.\nLeggi l'avviso.",
     "referenceSource": "https://www.treccani.it/vocabolario/avviso_%28Sinonimi-e-Contrari%29/",
@@ -1480,7 +1480,7 @@
   {
     "id": "it-bagaglio",
     "term": "bagaglio",
-    "definition": "bagagem",
+    "definition": "Conjunto de objetos transportados em uma viagem.",
     "deepDefinition": "L'insieme delle cose che si portano in viaggio.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do francês antigo bagage, de etimologia incerta.\n\nUso e nuances\nBagagem física; bagaglio culturale indica repertório.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nIl bagaglio a mano non entra nel vano.\nHo solo un bagaglio a mano.",
     "referenceSource": "https://www.treccani.it/vocabolario/bagaglio/",
@@ -1808,7 +1808,7 @@
   {
     "id": "it-dubbio",
     "term": "dubbio",
-    "definition": "dúvida",
+    "definition": "Incerteza quanto à verdade ou à escolha entre possibilidades.",
     "deepDefinition": "Una mancanza di certezza.",
     "referenceDefinition": "Origem e formação\nDo latim dubium, substantivação neutra de dubius, ligado a duo. A hesitação entre alternativas motiva a família lexical.\n\nUso e nuances\nDúvida; avere un dubbio su, senza dubbio.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nMi rimane un dubbio sulla procedura.\nHo un dubbio.",
     "referenceSource": "https://www.treccani.it/vocabolario/dubbio2/",
@@ -1862,7 +1862,7 @@
   {
     "id": "it-favore",
     "term": "favore",
-    "definition": "favor",
+    "definition": "Ajuda ou gentileza prestada a alguém.",
     "deepDefinition": "Un aiuto reso a qualcuno.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim favor -oris, derivado de favere.\n\nUso e nuances\nFavor; per favore em pedido, fare un favore a.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nMi fai il favore di avvertirlo?\nMi fai un favore?",
     "referenceSource": "https://www.treccani.it/vocabolario/favore/",
@@ -1898,7 +1898,7 @@
   {
     "id": "it-festa",
     "term": "festa",
-    "definition": "festa, feriado",
+    "definition": "Celebração ou dia de descanso previsto no calendário.",
     "deepDefinition": "Un'occasione di celebrazione o un giorno festivo.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: latim fĕsta, originalmente feminino do adjetivo festus, provavelmente relacionado a feria, feriae.\n\nUso e nuances\nFesta, feriado ou celebração; fare festa.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nDomani è festa e il negozio è chiuso.\nOggi è festa.",
     "referenceSource": "https://www.treccani.it/vocabolario/festa/",
@@ -2336,7 +2336,7 @@
   {
     "id": "it-allegro",
     "term": "allegro",
-    "definition": "alegre, animado",
+    "definition": "Que demonstra bom humor e animação.",
     "deepDefinition": "Che mostra gioia o vivacità.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: latim *alĕcer àlĕcris (poi *alècris), do latim clássico alăcer -cris.\n\nUso e nuances\nAlegre, vivaz; em música, allegro tem uso técnico.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nOggi mi sembra particolarmente allegro.\nÈ di umore allegro.",
     "referenceSource": "https://www.treccani.it/vocabolario/allegro/",
@@ -2392,7 +2392,7 @@
   {
     "id": "it-avaro",
     "term": "avaro",
-    "definition": "avarento",
+    "definition": "Que tem grande resistência a gastar ou compartilhar bens.",
     "deepDefinition": "Poco disposto a spendere o condividere.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: latim avarus, do stesso tema de avĭdus.\n\nUso e nuances\nAvarento; avaro di parole indica parcimônia.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nNon essere avaro di dettagli quando racconti.\nNon essere avaro.",
     "referenceSource": "https://www.treccani.it/vocabolario/avaro/",
@@ -2466,7 +2466,7 @@
   {
     "id": "it-distratto",
     "term": "distratto",
-    "definition": "distraído",
+    "definition": "Que não presta a devida atenção ao que está fazendo.",
     "deepDefinition": "Che non presta attenzione.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: particípio passado de distrarre.\n\nUso e nuances\nDesatento; participio de distrarre, distinto de divertido.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nEro distratto e non ho sentito il campanello.\nEro distratto.",
     "referenceSource": "https://www.treccani.it/vocabolario/distratto/",
@@ -2706,7 +2706,7 @@
   {
     "id": "it-scarso",
     "term": "scarso",
-    "definition": "escasso, fraco",
+    "definition": "Insuficiente em quantidade ou qualidade.",
     "deepDefinition": "Insufficiente per quantità o qualità.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: latim tardio excarpsus (composto de ex- e carpĕre), reformulação do latim clássico excerptus, particípio passado de excerpĕre.\n\nUso e nuances\nEscasso, fraco ou insuficiente; in quantità scarsa.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nIl risultato è stato piuttosto scarso.\nIl riscaldamento è scarso.",
     "referenceSource": "https://www.treccani.it/vocabolario/scarso/",
@@ -2742,7 +2742,7 @@
   {
     "id": "it-stretto",
     "term": "stretto",
-    "definition": "apertado, estreito",
+    "definition": "Com pouca largura ou espaço disponível; apertado.",
     "deepDefinition": "Che lascia poco spazio.",
     "referenceDefinition": "Origem e formação\nFormação reconhecível: particípio de stringere. Esta análise morfológica não estabelece a data de origem nem toda a evolução semântica.\n\nUso e nuances\nParticípio de stringere; apertado, estreito, próximo em senso relacional.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nQueste scarpe mi stanno strette.\nLe scarpe sono strette.",
     "referenceSource": "https://dizionario.internazionale.it/parola/stretto",
@@ -3309,7 +3309,7 @@
   {
     "id": "it-affermare",
     "term": "affermare",
-    "definition": "afirmar",
+    "definition": "Declarar algo como verdadeiro.",
     "deepDefinition": "Presentare una proposizione come vera o sostenere una posizione.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim affirmare, composto de ad- e firmare.\n\nUso e nuances\nDeclarar ou sustentar posição; não implica que seja verdadeira.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nL'autore afferma che il modello è insufficiente.\nAfferma che il dato è corretto.",
     "referenceSource": "https://www.treccani.it/vocabolario/affermare/",
@@ -3327,7 +3327,7 @@
   {
     "id": "it-argomentare",
     "term": "argomentare",
-    "definition": "argumentar",
+    "definition": "Apresentar razões que sustentem uma tese.",
     "deepDefinition": "Sostenere una tesi con ragioni articolate.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim argumentari.\n\nUso e nuances\nApresentar razões para conclusão, não apenas discutir.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nOccorre argomentare la tesi con dati verificabili.\nArgomenta la tua posizione.",
     "referenceSource": "https://www.treccani.it/vocabolario/argomentare/",
@@ -3348,7 +3348,7 @@
   {
     "id": "it-assumere",
     "term": "assumere",
-    "definition": "assumir, tomar, contratar",
+    "definition": "Tomar para si uma responsabilidade, aceitar uma hipótese ou contratar alguém.",
     "deepDefinition": "Prendere su di sé un ruolo, una responsabilità o una premessa.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim assumĕre, composto de ad- e sumĕre.\n\nUso e nuances\nAssumir função, pressuposto, contratar ou ingerir; o contexto define acepção.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nAssumiamo che le condizioni rimangano costanti.\nAssumiamo questa ipotesi.",
     "referenceSource": "https://www.treccani.it/vocabolario/assumere/",
@@ -3388,7 +3388,7 @@
   {
     "id": "it-attribuire",
     "term": "attribuire",
-    "definition": "atribuir",
+    "definition": "Associar uma qualidade, causa, responsabilidade ou autoria a alguém ou algo.",
     "deepDefinition": "Riconoscere qualcosa come appartenente o dovuto a una persona o causa.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim attribuĕre, composto de ad- e tribuĕre.\n\nUso e nuances\nAtribuir causa, qualidade, autoria ou responsabilidade a alguém/algo.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nNon possiamo attribuire l'esito a un solo fattore.\nA chi attribuisci la responsabilità?",
     "referenceSource": "https://www.treccani.it/vocabolario/attribuire/",
@@ -3503,7 +3503,7 @@
   {
     "id": "it-contraddire",
     "term": "contraddire",
-    "definition": "contradizer",
+    "definition": "Dizer algo incompatível com o que outra pessoa afirmou.",
     "deepDefinition": "Affermare qualcosa di incompatibile con quanto sostenuto prima.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: latim contradīcĕre, composto de contra e dicĕre.\n\nUso e nuances\nDizer ou demonstrar o contrário; particípio contraddetto.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nQuesti dati contraddicono l'ipotesi iniziale.\nIl testimone lo contraddice.",
     "referenceSource": "https://www.treccani.it/vocabolario/contraddire/",
@@ -3563,7 +3563,7 @@
   {
     "id": "it-discernere",
     "term": "discernere",
-    "definition": "discernir",
+    "definition": "Distinguir elementos ou qualidades por meio de julgamento cuidadoso.",
     "deepDefinition": "Distinguere elementi che possono apparire confusi.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim discernĕre, composto de dis- e cernĕre.\n\nUso e nuances\nDistinguir categorias ou avaliar diferenças finas.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nÈ difficile discernere tra causa e correlazione.\nDiscernere i fatti dalle opinioni.",
     "referenceSource": "https://www.treccani.it/vocabolario/discernere/",
@@ -3602,7 +3602,7 @@
   {
     "id": "it-emergere",
     "term": "emergere",
-    "definition": "emergir, evidenciar-se",
+    "definition": "Vir à superfície ou tornar-se evidente.",
     "deepDefinition": "Venire alla luce o diventare riconoscibile.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim emergĕre, composto de e- e mergĕre.\n\nUso e nuances\nSurgir ou tornar-se evidente; emergere da indica origem de evidência.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nDall'analisi emergono due problemi.\nEmerge un problema.",
     "referenceSource": "https://www.treccani.it/vocabolario/emergere/",
@@ -3640,7 +3640,7 @@
   {
     "id": "it-focalizzare",
     "term": "focalizzare",
-    "definition": "focalizar",
+    "definition": "Concentrar a atenção em determinado ponto.",
     "deepDefinition": "Concentrare l'attenzione su un elemento preciso.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: derivado de focale.\n\nUso e nuances\nConcentrar foco sobre objeto; focalizzarsi su na forma pronominal.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nL'indagine si focalizza sulle pratiche quotidiane.\nFocalizziamoci sul metodo.",
     "referenceSource": "https://www.treccani.it/vocabolario/focalizzare/",
@@ -3658,7 +3658,7 @@
   {
     "id": "it-implicare",
     "term": "implicare",
-    "definition": "implicar",
+    "definition": "Ter como consequência necessária ou envolver algo.",
     "deepDefinition": "Comportare una conseguenza o coinvolgere qualcuno.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim implicare, composto de in- e plicare.\n\nUso e nuances\nEnvolver ou acarretar consequência; lógica exige distinguir implicação de mera associação.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nQuesta scelta implica una revisione del metodo.\nLa scelta implica un costo.",
     "referenceSource": "https://www.treccani.it/vocabolario/implicare/",
@@ -3752,7 +3752,7 @@
   {
     "id": "it-prescindere",
     "term": "prescindere",
-    "definition": "prescindir",
+    "definition": "Deixar um fator de lado, sem levá-lo em consideração.",
     "deepDefinition": "Lasciare volontariamente fuori un elemento dal ragionamento.",
     "referenceDefinition": "Origem e formação\nDo latim praescindere, construído com prae- e scindere, originalmente ligado ao corte físico. Em italiano o sentido é abstrato: separar um fator da análise ou deixá-lo de lado. A construção mais útil é a prescindere da, quando se considera uma questão independentemente de outra.\n\nUso e nuances\nPrescindere da indica deixar algo fora da consideração.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nNon si può prescindere dal contesto storico.\nNon possiamo prescindere dal contesto.",
     "referenceSource": "https://www.treccani.it/vocabolario/prescindere/",
@@ -3839,7 +3839,7 @@
   {
     "id": "it-sussistere",
     "term": "sussistere",
-    "definition": "subsistir, existir",
+    "definition": "Continuar a existir ou manter-se válido.",
     "deepDefinition": "Essere presente come fatto o condizione.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim subsistĕre (composto de sub- e sistĕre).\n\nUso e nuances\nExistir, perdurar, estar configurado; típico de linguagem formal.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nNon sussistono le condizioni per procedere.\nIl problema sussiste.",
     "referenceSource": "https://www.treccani.it/vocabolario/sussistere/",
@@ -3979,7 +3979,7 @@
   {
     "id": "it-congettura",
     "term": "congettura",
-    "definition": "conjetura",
+    "definition": "Hipótese formulada sem comprovação suficiente.",
     "deepDefinition": "Un'ipotesi formulata senza prove sufficienti.",
     "referenceDefinition": "Origem e formação\nDo latim coniectura, ligado a coniectus e conicere, verbo formado com con- e iacere. A imagem de reunir ou lançar em conjunto relaciona-se historicamente à formulação de uma hipótese a partir de indícios. Na matemática, congettura designa uma proposição cuja verdade ainda não foi estabelecida por demonstração.\n\nUso e nuances\nSuposição ainda não demonstrada, não necessariamente arbitrária.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nResta una congettura da sottoporre a verifica.\nResta una congettura.",
     "referenceSource": "https://www.treccani.it/vocabolario/congettura/",
@@ -4000,7 +4000,7 @@
   {
     "id": "it-contesto",
     "term": "contesto",
-    "definition": "contexto",
+    "definition": "Conjunto de circunstâncias em que algo ocorre ou adquire sentido.",
     "deepDefinition": "L'insieme delle circostanze che contribuiscono al senso di un fatto.",
     "referenceDefinition": "Origem e formação\nDo latim contextus, de contexere, entretecer; da trama material passa à rede linguística e situacional de relações.\n\nUso e nuances\nCircunstâncias ou organização textual que enquadram interpretação.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nIl significato dipende dal contesto d'uso.\nIl contesto cambia l'interpretazione.\n\nOcorrência literária — Tasso, excerto registrado no verbete de referência: «in prezioso aureo contesto».",
     "referenceSource": "https://www.treccani.it/vocabolario/contesto2/",
@@ -4021,7 +4021,7 @@
   {
     "id": "it-corollario",
     "term": "corollario",
-    "definition": "corolário",
+    "definition": "Consequência que decorre de uma proposição já estabelecida.",
     "deepDefinition": "Una conseguenza derivata da un principio o da un risultato.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim corollarium, derivado de corōlla, diminutivo de corōna.\n\nUso e nuances\nConsequência derivada de resultado ou tese precedente.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nNe segue un corollario importante.\nÈ un corollario della tesi.",
     "referenceSource": "https://www.treccani.it/vocabolario/corollario/",
@@ -4157,7 +4157,7 @@
   {
     "id": "it-nesso",
     "term": "nesso",
-    "definition": "nexo, vínculo",
+    "definition": "Vínculo lógico ou causal entre elementos.",
     "deepDefinition": "Un legame tra fatti o concetti.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim nexus -us (também nexum em outra acepção), derivado de nectĕre.\n\nUso e nuances\nLigação lógica, causal ou temática; nesso causale em direito e ciência.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nNon è stato dimostrato un nesso causale.\nIl nesso causale non è provato.",
     "referenceSource": "https://www.treccani.it/vocabolario/nesso/",
@@ -4317,7 +4317,7 @@
   {
     "id": "it-controverso",
     "term": "controverso",
-    "definition": "controverso",
+    "definition": "Que suscita discordância ou é objeto de disputa.",
     "deepDefinition": "Su cui esistono posizioni divergenti.",
     "referenceDefinition": "Origem e formação\nDo latim controversus, formado por contra e versus, particípio de vertere; hoje indica aquilo que suscita controvérsia.\n\nUso e nuances\nDisputado ou sujeito a interpretações conflitantes.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nSi tratta di un tema ancora controverso.\nUn tema controverso.",
     "referenceSource": "https://www.treccani.it/vocabolario/controverso1/",
@@ -4335,7 +4335,7 @@
   {
     "id": "it-dovuto",
     "term": "dovuto",
-    "definition": "devido",
+    "definition": "Que se deve a alguém ou resulta de uma causa ou obrigação.",
     "deepDefinition": "Che spetta per obbligo o è richiesto dalle circostanze.",
     "referenceDefinition": "Origem e formação\nFormação reconhecível: particípio de dovere. Esta análise morfológica não estabelece a data de origem nem toda a evolução semântica.\n\nUso e nuances\nParticípio de dovere; dovuto a indica causa, distinto de dívida ou obrigação.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nIl ritardo è dovuto a un problema tecnico.\nIl compenso dovuto.",
     "referenceSource": "https://dizionario.internazionale.it/parola/dovuto",
@@ -4371,7 +4371,7 @@
   {
     "id": "it-erroneo",
     "term": "erroneo",
-    "definition": "errôneo",
+    "definition": "Que não está correto ou se baseia em engano.",
     "deepDefinition": "Che contiene un errore di fatto o di ragionamento.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim erronĕus, derivado de erro -onis, da errare.\n\nUso e nuances\nIncorreto, usado em avaliação de premissa, conclusão, interpretação.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nIl ragionamento parte da un presupposto erroneo.\nUn presupposto erroneo.",
     "referenceSource": "https://www.treccani.it/vocabolario/erroneo/",
@@ -4389,7 +4389,7 @@
   {
     "id": "it-esaustivo",
     "term": "esaustivo",
-    "definition": "exaustivo, abrangente",
+    "definition": "Que cobre todos os aspectos relevantes de um assunto.",
     "deepDefinition": "Che tratta completamente gli aspetti rilevanti.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: derivado do latim exhaustus (particípio passado de exhaurire), segundo o modelo do inglês exhaustive, francês exhaustif.\n\nUso e nuances\nAbrangente, que esgota tema; não significa exausto.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nL'elenco non pretende di essere esaustivo.\nUna spiegazione esaustiva.",
     "referenceSource": "https://www.treccani.it/vocabolario/esaustivo/",
@@ -4469,7 +4469,7 @@
   {
     "id": "it-plausibile",
     "term": "plausibile",
-    "definition": "plausível",
+    "definition": "Que parece razoável ou digno de crédito.",
     "deepDefinition": "Che appare ragionevole senza essere necessariamente certo.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim plausibĭlis, derivado de plaudĕre, particípio passado plausus.\n\nUso e nuances\nVerossímil, razoável, mas ainda não provado.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nL'interpretazione è plausibile, ma non certa.\nUna spiegazione plausibile.",
     "referenceSource": "https://www.treccani.it/vocabolario/plausibile/",
@@ -4508,7 +4508,7 @@
   {
     "id": "it-spurio",
     "term": "spurio",
-    "definition": "espúrio",
+    "definition": "Que não é genuíno ou resulta de uma relação aparente.",
     "deepDefinition": "Che non è autentico o non ha la natura che gli si attribuisce.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim spurius, de origem etrusca.\n\nUso e nuances\nEspúrio, não genuíno; relação espúria pode decorrer de fatores externos.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nLa correlazione potrebbe essere spuria.\nUna correlazione spuria.",
     "referenceSource": "https://www.treccani.it/vocabolario/spurio/",
@@ -4526,7 +4526,7 @@
   {
     "id": "it-univoco",
     "term": "univoco",
-    "definition": "unívoco, inequívoco",
+    "definition": "Que admite uma única interpretação.",
     "deepDefinition": "Che ammette una sola interpretazione rilevante.",
     "referenceDefinition": "Origem e formação\nOrigem indicada na fonte lexicográfica: do latim tardio univŏcus, composto de uni- e tema de vocare.\n\nUso e nuances\nDe interpretação única; distinto de unanime.\n\nItaliano em contexto — exemplos didáticos originais, não citações de corpus\nIl termine non ha un significato univoco.\nUn significato univoco.",
     "referenceSource": "https://www.treccani.it/vocabolario/univoco/",
