@@ -1490,7 +1490,7 @@ async function init() {
   for(const w of workspaceConfig){
     if(w.id==="python"||!w.active||!w.catalog)continue;
     try{
-      if(!/^catalogs\/[a-z0-9-]+\.json$/.test(w.catalog))throw Error("Caminho de catálogo inválido.");
+      if(!/^catalogs\/[a-z0-9_-]+\.json$/.test(w.catalog))throw Error("Caminho de catálogo inválido.");
       const response=await fetch("./"+w.catalog,{cache:"no-cache"});if(!response.ok)throw Error("HTTP "+response.status);
       const raw=await response.json(),entries=validate(raw);
       catalogs.set(w.id,entries);

@@ -1,6 +1,6 @@
 /* Lexicon — opt-in local copy of public resources. Never cache cloud/auth responses. */
 "use strict";
-const VERSION="12.3";
+const VERSION="12.4.1";
 const BASE=new URL(self.registration.scope);
 const CACHE="lexicon-offline:"+BASE.pathname+":"+VERSION;
 const INDEX=new URL("index.html",BASE).href;
@@ -26,7 +26,7 @@ async function prepare(){
   const config=await configResponse.clone().json();
   if(!Array.isArray(config))throw Error("Configuração inválida.");
   for(const w of config)if(w.active&&w.id!=="python"){
-    if(!/^catalogs\/[a-z0-9-]+\.json$/.test(w.catalog))throw Error("Catálogo indisponível: "+w.name);
+    if(!/^catalogs\/[a-z0-9_-]+\.json$/.test(w.catalog))throw Error("Catálogo indisponível: "+w.name);
     resources.push(localURL(w.catalog));
   }
   resources.push(localURL("concepts.json"),localURL("archived-concepts.json"));
