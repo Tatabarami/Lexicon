@@ -606,3 +606,22 @@ body:not([data-role="reader"]) [data-guest-only] {display:none !important;}
 .assessment-chart-hit { fill:transparent; }
 .assessment-chart-point.selected .assessment-chart-dot,.assessment-chart-point:focus-visible .assessment-chart-dot { fill:var(--accent); stroke:var(--text); stroke-width:2.5; }
 .assessment-chart-detail { margin:.5rem .4rem .2rem; font-size:.86rem; min-height:2.7em; }
+
+/* Personal collections — same editorial palette. */
+.collection-scope { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem .7rem; margin:0 0 1.15rem; color:var(--muted); font-size:.86rem; }
+.collection-scope select { max-width:100%; min-width:0; padding:.4rem .65rem; }
+.collection-scope span { font-size:.82rem; }
+.collection-item { padding:1rem 0; border-bottom:1px solid var(--line); }
+.collection-item h3 { margin:0; overflow-wrap:anywhere; }
+.collection-item p { margin:.2rem 0; }
+.collection-actions { display:flex; gap:.75rem; flex-wrap:wrap; margin:.8rem 0; }
+.collection-field { display:grid; gap:.3rem; margin:.8rem 0; }
+.collection-field select { max-width:100%; width:100%; }
+.collection-checklist { max-height:21rem; overflow:auto; padding:.5rem; border:1px solid var(--line); background:var(--surface); border-radius:.45rem; }
+.collection-checklist .check-line,.collection-membership .check-line { display:flex; align-items:center; gap:.5rem; margin:.35rem 0; }
+.collection-checklist input,.collection-membership input,.collection-rules input[type=checkbox] { width:auto; flex-shrink:0; }
+.collection-membership { font-size:.85rem; text-align:left; color:var(--muted); }
+.collection-membership summary { cursor:pointer; color:var(--accent); }
+.collection-preview { max-height:17rem; overflow:auto; padding-left:1.1rem; }
+.collection-rules { max-width:36rem; }
+@media(max-width:560px){.collection-scope select { width:100%; }.collection-membership { max-width:100%; }}

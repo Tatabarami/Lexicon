@@ -76,12 +76,13 @@ function validateHistory(raw){
  const seen=new Set(),out=[];
  for(const t of raw){
   if(!obj(t)||!textOk(t.eventId,160)||!Number.isFinite(t.at)||t.at<0||!idOk(t.workspaceId)||!Object.hasOwn(MODES,t.mode)||typeof t.category!=="string"||t.category.length>500||(t.mode==="category"?!t.category.trim():t.category!=="")||!Array.isArray(t.answers)||t.answers.length!==N)throw Error("Avaliação inválida.");
+  if(t.collection!==undefined&&(!obj(t.collection)||!idOk(t.collection.id)||!t.collection.id.startsWith("col-")||!textOk(t.collection.name,100)))throw Error("Coleção da avaliação inválida.");
   const ids=new Set();
   const answers=t.answers.map(a=>{
    if(!obj(a)||!idOk(a.id)||!idOk(a.chosenId)||ids.has(a.id)||!textOk(a.term,500)||!textOk(a.chosenTerm,500)||!textOk(a.category,500)||!textOk(a.definition,8000)||!Number.isInteger(a.confidence)||a.confidence<0||a.confidence>5||!Array.isArray(a.options)||a.options.length!==5||new Set(a.options).size!==5||!a.options.every(idOk)||!a.options.includes(a.id)||!a.options.includes(a.chosenId)||(a.chosenId===a.id)!==(a.chosenTerm===a.term)||(t.mode==="category"&&a.category!==t.category))throw Error("Resposta de avaliação inválida.");
    ids.add(a.id);return {id:a.id,chosenId:a.chosenId,term:a.term,chosenTerm:a.chosenTerm,category:a.category,definition:a.definition,confidence:a.confidence,options:a.options.slice()};
   });
-  if(!seen.has(t.eventId)){seen.add(t.eventId);out.push({eventId:t.eventId,at:t.at,workspaceId:t.workspaceId,mode:t.mode,category:t.category,answers});}
+  if(!seen.has(t.eventId)){seen.add(t.eventId);out.push({eventId:t.eventId,at:t.at,workspaceId:t.workspaceId,mode:t.mode,category:t.category,answers,...(t.collection?{collection:{id:t.collection.id,name:t.collection.name}}:{})});}
  }
  return out;
 }
@@ -117,26 +118,28 @@ function makeTest(bank,mode,category,history=[],studied=new Set(),rng=Math.rando
  }else selected=shuffle(pool,rng).slice(0,N);
  return shuffle(selected,rng).map(q=>({id:q.id,term:q.term,category:q.category,definition:q.definition,options:shuffle([{id:q.id,term:q.term},...q.candidates.slice(0,4).map(({id,term})=>({id,term}))],rng)}));
 }
-function priorAverage(history,test){const prior=history.filter(x=>x.eventId!==test.eventId&&x.workspaceId===test.workspaceId&&x.mode===test.mode&&x.category===test.category);return {count:prior.length,average:prior.length?prior.reduce((s,x)=>s+score(x),0)/prior.length:null};}
+function priorAverage(history,test){const prior=history.filter(x=>x.eventId!==test.eventId&&x.workspaceId===test.workspaceId&&x.mode===test.mode&&x.category===test.category&&(x.collection?.id||"")===(test.collection?.id||""));return {count:prior.length,average:prior.length?prior.reduce((s,x)=>s+score(x),0)/prior.length:null};}
 function mount(bridge){
  const $=id=>document.getElementById(id);
- const sessions=new Map();let workspace="";
+ const sessions=new Map();let workspace="",sessionKey="",collection=null;
  function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
  function btn(text,fn,cls="secondary"){const b=node("button",text,cls);b.type="button";b.addEventListener("click",fn);return b;}
+ const scopeLabel=t=>t.collection?" · "+t.collection.name:"";
  const fmt=n=>n.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1});
- const current=()=>sessions.get(workspace);
+ const current=()=>sessions.get(sessionKey);
  const context=()=>bridge.context();
- function history(){return context().history.filter(t=>t.workspaceId===workspace);}
+ function history(){return context().history.filter(t=>t.workspaceId===workspace&&(!collection||t.collection?.id===collection.id));}
  function getBank(){const c=context();return questionBank(workspace,c.concepts,c.comparisons);}
- function reset(){sessions.delete(workspace);render();}
+ function reset(){sessions.delete(sessionKey);render();}
  function render(){
-  const c=context();workspace=c.workspaceId;
+  const c=context();workspace=c.workspaceId;collection=c.collection||null;sessionKey=workspace+"|"+(collection?.id||"");
   const root=$("assessment-content");root.replaceChildren();
   const s=current();
   if(s?.completed){results(root,s);return;}
   if(s){question(root,s);return;}
-  const bank=getBank(),past=history();
+  const bank=getBank(),past=history(),learningHistory=c.history.filter(t=>t.workspaceId===workspace);
   root.append(node("h2","Avaliação"),node("p","10 perguntas · 5 alternativas · uma resposta correta. A primeira tentativa conta para a nota.","muted"));
+  if(collection)root.append(node("p","Coleção: "+collection.name+" · perguntas e alternativas restritas ao conjunto.","muted"));
   const mode=node("select");mode.setAttribute("aria-label","Modalidade de avaliação");
   for(const [v,label] of Object.entries(MODES))mode.append(new Option(label,v));
   const category=node("select");category.setAttribute("aria-label","Categoria da avaliação");for(const cat of [...new Set(bank.map(q=>q.category))].sort((a,b)=>a.localeCompare(b,"pt-BR")))category.append(new Option(cat,cat));
@@ -144,11 +147,11 @@ function mount(bridge){
   const label=node("label","Modalidade");label.append(mode);const catLabel=node("label","Categoria");catLabel.append(category);
   const status=node("p",undefined,"muted");status.setAttribute("role","status");
   const start=btn("Iniciar teste",()=>{
-   try{const m=mode.value,cat=m==="category"?category.value:"";const questions=makeTest(bank,m,cat,past,c.studied);
-    sessions.set(workspace,{workspaceId:workspace,mode:m,category:cat,questions,answers:[],index:0,answered:false});render();
+   try{const m=mode.value,cat=m==="category"?category.value:"";const questions=makeTest(bank,m,cat,learningHistory,c.studied);
+    sessions.set(sessionKey,{workspaceId:workspace,collection:collection?{id:collection.id,name:collection.name}:null,mode:m,category:cat,questions,answers:[],index:0,answered:false});render();
    }catch(e){status.textContent=e.message;}
   },"primary");
-  function refresh(){catLabel.hidden=mode.value!=="category";const n=eligible(bank,mode.value,category.value,past,c.studied).length;start.disabled=n<N||!c.canWrite;status.textContent=!c.canWrite?"Os registros de aprendizagem estão indisponíveis. Recarregue para iniciar.":n<N?n+" conceitos elegíveis; são necessários 10 para este modo.":n+" conceitos elegíveis.";}
+  function refresh(){catLabel.hidden=mode.value!=="category";const n=eligible(bank,mode.value,category.value,learningHistory,c.studied).length;start.disabled=n<N||!c.canWrite;status.textContent=!c.canWrite?"Os registros de aprendizagem estão indisponíveis. Recarregue para iniciar.":n<N?n+" conceitos elegíveis; são necessários 10 para este modo, cada um com 4 alternativas plausíveis.":n+" conceitos elegíveis.";}
   mode.addEventListener("change",refresh);category.addEventListener("change",refresh);controls.append(label,catLabel,start);root.append(controls,status);refresh();historyPanel(root,past);
  }
  function question(root,s){
@@ -158,7 +161,7 @@ function mount(bridge){
   const opts=node("div",undefined,"assessment-options");
   q.options.forEach((o,i)=>{
    const b=btn(String.fromCharCode(65+i)+". "+o.term,()=>{
-    if(s.answered||s.workspaceId!==context().workspaceId||!context().canWrite)return;
+    if(s.answered||s.workspaceId!==context().workspaceId||(s.collection?.id||"")!==(context().collection?.id||"")||!context().canWrite)return;
     s.answers.push({id:q.id,chosenId:o.id,term:q.term,chosenTerm:o.term,category:q.category,definition:q.definition,confidence:context().confidence(q.id),options:q.options.map(x=>x.id)});
     s.answered=true;
     if(s.answers.length===N)finish(s);
@@ -179,7 +182,7 @@ function mount(bridge){
  }
  function finish(s){
   if(s.completed||s.answers.length!==N)return;
-  const test={eventId:globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2),at:Date.now(),workspaceId:s.workspaceId,mode:s.mode,category:s.category,answers:s.answers.slice()};
+  const test={eventId:globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2),at:Date.now(),workspaceId:s.workspaceId,mode:s.mode,category:s.category,answers:s.answers.slice(),...(s.collection?{collection:s.collection}:{})};
   s.completed=test;
   try{s.saved=bridge.complete(test);}catch(e){s.saved=false;s.error=e.message;}
  }
@@ -198,7 +201,7 @@ function mount(bridge){
   }
   if(series.length>1)svg.append(svgEl("polyline",{points:series.map((t,i)=>x(i)+","+y(score(t))).join(" "),class:"assessment-chart-line"}));
   const detail=node("p",undefined,"assessment-chart-detail muted");detail.setAttribute("aria-live","polite");
-  const description=(t,i)=>"Avaliação "+(i+1)+" · "+new Date(t.at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+" · "+MODES[t.mode]+(t.category?" · "+t.category:"")+" · Nota "+score(t)+"/10";
+  const description=(t,i)=>"Avaliação "+(i+1)+" · "+new Date(t.at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+" · "+MODES[t.mode]+(t.category?" · "+t.category:"")+scopeLabel(t)+" · Nota "+score(t)+"/10";
   const circles=[];
   function select(i){circles.forEach((c,j)=>{c.classList.toggle("selected",i===j);c.setAttribute("aria-pressed",String(i===j));});detail.textContent=description(series[i],i);}
   series.forEach((t,i)=>{
@@ -217,7 +220,7 @@ function mount(bridge){
   root.append(node("h3","Histórico"));
   if(!past.length){root.append(node("p","Ainda não há avaliações concluídas.","muted"));return;}
   const latest=[...past].sort((a,b)=>b.at-a.at);
-  const grouped=new Map();for(const t of latest){const label=MODES[t.mode]+(t.category?" · "+t.category:"");if(!grouped.has(label))grouped.set(label,[]);grouped.get(label).push(t);}
+  const grouped=new Map();for(const t of latest){const label=MODES[t.mode]+(t.category?" · "+t.category:"")+scopeLabel(t);if(!grouped.has(label))grouped.set(label,[]);grouped.get(label).push(t);}
   const totals=node("div",undefined,"assessment-summary");
   for(const [label,tests] of grouped){const div=node("div");div.append(node("strong",fmt(tests.reduce((n,t)=>n+score(t),0)/tests.length)+"/10"),node("small",label+" · "+tests.length+" teste(s)"));totals.append(div);}
   root.append(totals);
@@ -226,7 +229,7 @@ function mount(bridge){
   root.append(node("h3","Evolução das avaliações"));
   root.append(historyChart(series));
   const table=node("div",undefined,"assessment-history");
-  for(let i=0;i<Math.min(30,latest.length);i++){const t=latest[i],row=node("div",undefined,"assessment-history-row");row.append(node("span","Nº "+(latest.length-i)+" · "+new Date(t.at).toLocaleDateString("pt-BR")+" · "+MODES[t.mode]+(t.category?" · "+t.category:"")),node("strong",score(t)+"/10"));table.append(row);}root.append(table);
+  for(let i=0;i<Math.min(30,latest.length);i++){const t=latest[i],row=node("div",undefined,"assessment-history-row");row.append(node("span","Nº "+(latest.length-i)+" · "+new Date(t.at).toLocaleDateString("pt-BR")+" · "+MODES[t.mode]+(t.category?" · "+t.category:"")+scopeLabel(t)),node("strong",score(t)+"/10"));table.append(row);}root.append(table);
   const m=metrics(past),recurring=m.terms.filter(x=>x.total>=3&&x.errors>=2);
   root.append(node("h3","Erros recorrentes"));
   if(!recurring.length)root.append(node("p","Aparecem após pelo menos 3 apresentações e 2 erros do mesmo conceito.","muted"));

@@ -4,14 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexicon</title>
-<meta name="lexicon-offline-version" content="12.1">
+<meta name="lexicon-offline-version" content="12.2">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://gonyshbafxtjjargilcx.supabase.co; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'self'">
-<link rel="stylesheet" href="style.css?v=12.1">
+<link rel="stylesheet" href="style.css?v=12.2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="auth.js?v=12.1" defer></script>
 <script src="graph.js?v=10.0" defer></script>
-<script src="assessment.js?v=12.1" defer></script>
-<script src="learning.js?v=12.0.1" defer></script>
+<script src="assessment.js?v=12.2" defer></script>
+<script src="collections.js?v=12.2" defer></script>
+<script src="learning.js?v=12.2" defer></script>
 <script src="comparisons.js?v=11.2" defer></script>
 <script src="representations.js?v=10.2" defer></script>
 <script src="taxonomy-seed.js" defer></script>
@@ -19,8 +20,8 @@
 <script src="workspaces.js?v=11.2" defer></script>
 <script src="sync-python.js?v=11-beta2" defer></script>
 <script src="sync-workspace.js?v=11.1-beta2" defer></script>
-<script src="script.js?v=12.0.1" defer></script>
-<script src="offline.js?v=12.1" defer></script>
+<script src="script.js?v=12.2" defer></script>
+<script src="offline.js?v=12.2" defer></script>
 </head>
 <body data-role="reader">
 <main id="workspace" hidden>
@@ -60,6 +61,7 @@
 </details>
 <nav aria-label="Modo" id="navigation" hidden>
 <button type="button" data-mode="dictionary" aria-pressed="true">Dicionário</button>
+<button type="button" data-mode="collections" data-study-only aria-pressed="false">Coleções</button>
 <button type="button" data-mode="flashcards" aria-pressed="false">Flashcards</button>
 <button type="button" data-mode="compare" aria-pressed="false">Comparar</button>
 <button type="button" data-mode="representations" aria-pressed="false">Representações</button>
@@ -71,6 +73,14 @@
 </nav>
 <p id="italian-study-status" class="muted" data-auth-only hidden>Dados pessoais indisponíveis. Confira a configuração do workspace no painel da nuvem.</p>
 <p id="notice" role="status" hidden></p>
+<div id="collection-scope" class="collection-scope" data-study-only hidden>
+  <label for="collection-select">Coleção de estudo</label>
+  <select id="collection-select"><option value="">Todo o workspace</option></select>
+  <span id="collection-count" class="muted" aria-live="polite"></span>
+</div>
+<section id="collections" data-study-only hidden>
+  <div id="collection-panel"></div>
+</section>
 <section id="dictionary" hidden>
 <div class="search-field">
 <label class="sr-only" for="search">Buscar conceitos</label>
@@ -103,7 +113,7 @@
 <div data-study-only class="filter"><label for="study-order">Ordem</label><select id="study-order"><option value="manual">Alfabética</option><option value="importance" selected>Importância</option><option value="confidence">Menor confiança</option><option value="interest">Maior interesse pessoal</option><option value="adaptive">Revisão adaptativa</option></select></div>
 <div class="study-summary" data-study-only><div><strong id="due-count">0</strong><small>Para revisar</small></div><div><strong id="studied-count">0</strong><small>Já estudados</small></div><div><strong id="total-count">0</strong><small>Cartões da seleção</small></div></div>
 <div class="study-toolbar">
-<div class="study-mode-control" data-study-only><label for="study-mode" class="sr-only">Modo de estudo</label><select id="study-mode"><option id="study-catalog-option" value="catalog" hidden disabled>Todo o catálogo</option><option value="due">Revisão programada</option><option value="all" selected>Todos os classificados</option></select></div>
+<div class="study-mode-control" data-study-only><label for="study-mode" class="sr-only">Modo de estudo</label><select id="study-mode"><option id="study-catalog-option" value="catalog" hidden disabled>Todo o catálogo</option><option value="due">Revisão programada</option><option id="study-all-option" value="all" selected>Todos os classificados</option></select></div>
 <div class="filter study-format-control"><label for="study-format">Modalidade</label><select id="study-format"><option value="definition">Definição</option><option value="inverse">Inversa</option><option value="relational">Relacional</option><option value="differential">Diferencial</option><option value="applied">Aplicada</option><option value="inferential">Inferencial</option><option value="explanatory">Explicativa</option></select></div>
 <p class="muted" id="progress" aria-live="polite"></p>
 <button type="button" id="shuffle" class="secondary">Embaralhar</button>

@@ -1,6 +1,6 @@
 /* Lexicon — opt-in local copy of public resources. Never cache cloud/auth responses. */
 "use strict";
-const VERSION="12.1";
+const VERSION="12.2";
 const BASE=new URL(self.registration.scope);
 const CACHE="lexicon-offline:"+BASE.pathname+":"+VERSION;
 const INDEX=new URL("index.html",BASE).href;

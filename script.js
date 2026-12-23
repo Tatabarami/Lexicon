@@ -99,6 +99,7 @@ function readGuestEnvelope(id,envelope){
   for(const e of [...v.learning.reviews,...v.learning.ratings])check(e.id);
   for(const key of Object.keys(v.learning.types))key.split("|").forEach(x=>check(x,false));
   validateAssessmentScope(id,v.learning.assessments);
+  K.assertScope(v.learning.collections,id,x=>check(x,false));
   // Historic assessment IDs may survive removal of a concept from the published catalog.
   return v;
 }
@@ -402,7 +403,7 @@ function closeWorkspaceMenu(restoreFocus=false){
 }
 function openWorkspace(id){
   if(!registry.active(id))return;
-  workspaceId=id;assessmentReviewIds=null;$("assessment-review-banner").hidden=true;activeLetter="";comparePair=[];representationFocus="";queue=[];position=0;revealed=false;
+  workspaceId=id;activeCollectionId="";assessmentReviewIds=null;$("assessment-review-banner").hidden=true;activeLetter="";comparePair=[];representationFocus="";queue=[];position=0;revealed=false;
   $("navigation").hidden=false;
   $("workspace-toggle").setAttribute("aria-label","Workspace — atual: "+registry.name(id));
   $("workspace-subtitle").textContent="["+(workspaceConfig.find(w=>w.id===id)?.label||registry.name(id))+ "]";
@@ -431,7 +432,13 @@ function bindWorkspaces(){
 }
 function switchToAllIfOutside(ids){
   // Concept navigation never crosses a workspace boundary.
-  return !!workspaceId&&ids.every(id=>ownerMode?conceptById.has(id):registry.owns(workspaceId,id));
+  if(!workspaceId||!ids.every(id=>ownerMode?conceptById.has(id):registry.owns(workspaceId,id)))return false;
+  const scope=collectionMembers();
+  if(scope&&ids.some(id=>!scope.has(id))){
+    if(!confirm("Este verbete está fora da coleção ativa. Voltar a todo o workspace?"))return false;
+    activeCollectionId="";updateCollectionPicker();
+  }
+  return true;
 }
 function reactivate(c){
   if(!ownerMode||!CAN_WRITE)return;
@@ -447,14 +454,144 @@ function el(tag,text,cls){
 function button(text,action,cls="textbutton"){
   const b=el("button",text,cls);b.type="button";b.addEventListener("click",action);return b;
 }
+let activeCollectionId="";
+const K=window.LexiconCollections;
+function collectionList(){return K.live(local.learning.collections,workspaceId).sort((a,b)=>collator.compare(a.name,b.name));}
+function activeCollection(){return collectionList().find(c=>c.id===activeCollectionId)||null;}
+function collectionMembers(c=activeCollection()){return c?K.members(c,concepts,local):null;}
+function scopedConcepts(){const ids=collectionMembers();return ids?concepts.filter(c=>ids.has(c.id)):concepts;}
+function scopedPairs(){const ids=collectionMembers();return curatedPairs().filter(r=>!ids||(ids.has(r.a)&&ids.has(r.b)));}
+function updateCollectionPicker(){
+  const select=$("collection-select"),list=collectionList();
+  if(activeCollectionId&&!list.some(c=>c.id===activeCollectionId))activeCollectionId="";
+  const active=activeCollection(),count=active?collectionMembers(active).size:concepts.length;
+  // Avoid replacing options when only a rule's result has changed.
+  const options=[["","Todo o workspace"],...list.map(c=>[c.id,c.name+" · "+(c.kind==="smart"?"Inteligente":"Manual")])];
+  if(JSON.stringify([...select.options].map(o=>[o.value,o.textContent]))!==JSON.stringify(options))select.replaceChildren(...options.map(([id,label])=>new Option(label,id)));
+  select.value=activeCollectionId;
+  $("collection-scope").hidden=!studyView()||mode==="manage";
+  $("collection-count").textContent=active?count+" conceito(s) na coleção":"";
+  $("study-all-option").textContent=active?"Toda a coleção":"Todos os classificados";
+  $("study-catalog-option").hidden=!guestMode||!!active;
+  $("study-catalog-option").disabled=!guestMode||!!active;
+  if(active&&$("study-mode").value==="catalog")$("study-mode").value="all";
+}
+function activateCollection(id,next=mode){
+  if(id&&!collectionList().some(c=>c.id===id))return;
+  activeCollectionId=id;activeLetter="";comparePair=[];representationFocus="";clearAssessmentReview(false);
+  for(const field of ["search","category","study-category","representation-search","representation-concept","compare-a","compare-b","confidence-filter","importance-filter","interest-filter","study-importance","study-confidence","study-interest","matrix-category","matrix-interest"])$(field).value="";
+  $("archive-view").checked=false;$("selected-only").checked=false;updateCategories();
+  $("study-mode").value=id?"all":guestMode?"catalog":"all";
+  selectMode(next);
+}
+function saveCollection(record){
+  if(!CAN_WRITE||!studyView()||record.workspaceId!==workspaceId)return false;
+  const before=local.learning.collections;
+  const old=before.find(c=>c.id===record.id);
+  const next={...record,at:Math.max(Date.now(),(old?.at||0)+1)};
+  try{
+    local.learning.collections=K.validate([...before.filter(c=>c.id!==record.id),next]);
+    if(!persist()){local.learning.collections=before;note("Coleção não gravada. Verifique o armazenamento ou a sincronização.");return false;}
+    updateCollectionPicker();return true;
+  }catch(error){local.learning.collections=before;note(error.message);return false;}
+}
+function membershipControl(c){
+  const list=collectionList().filter(x=>x.kind==="manual");
+  const details=el("details",undefined,"collection-membership");
+  details.append(el("summary","Coleções"+(list.some(x=>x.members.includes(c.id))?" · "+list.filter(x=>x.members.includes(c.id)).length:"")));
+  if(!list.length){details.append(button("Criar coleção manual",()=>{selectMode("collections");editCollection(null,c.id); }));return details;}
+  for(const item of list){
+    const label=el("label",undefined,"check-line"),input=el("input");input.type="checkbox";input.checked=item.members.includes(c.id);input.disabled=!CAN_WRITE;
+    input.addEventListener("change",()=>{
+      const latest=collectionList().find(x=>x.id===item.id);
+      if(!latest){input.checked=false;return;}
+      const members=new Set(latest.members);input.checked?members.add(c.id):members.delete(c.id);
+      if(saveCollection({...latest,members:[...members]})){if(activeCollectionId)selectMode(mode);else details.querySelector("summary").textContent="Coleções · "+collectionList().filter(x=>x.kind==="manual"&&x.members.includes(c.id)).length;}
+      else input.checked=latest.members.includes(c.id);
+    });
+    label.append(input,el("span",item.name));details.append(label);
+  }
+  return details;
+}
+function renderCollections(){
+  const root=$("collection-panel");root.replaceChildren();
+  root.append(el("h2","Minhas coleções"),el("p","Crie conjuntos independentes das categorias originais do workspace.","muted"));
+  const create=button("Nova coleção",()=>editCollection(null),"primary");create.disabled=!CAN_WRITE;root.append(create);
+  const list=collectionList();
+  if(!list.length){root.append(el("p","Nenhuma coleção criada neste workspace.","muted"));return;}
+  for(const c of list){
+    const row=el("article",undefined,"collection-item"),head=el("div",undefined,"between");
+    const label=el("div");label.append(el("h3",c.name),el("p",(c.kind==="smart"?"Inteligente":"Manual")+" · "+collectionMembers(c).size+" conceitos","muted"));
+    head.append(label,button(activeCollectionId===c.id?"Em uso":"Estudar",()=>activateCollection(c.id,"dictionary"),"secondary"));row.append(head);
+    const members=el("details");members.append(el("summary","Ver conceitos"));
+    const ids=collectionMembers(c),ul=el("ul",undefined,"collection-preview");
+    for(const item of concepts.filter(x=>ids.has(x.id))){const li=el("li");li.append(button(item.term,()=>{activateCollection(c.id,"dictionary");showConcept(item.id);}));ul.append(li);}
+    members.append(ul);if(!ids.size)members.append(el("p","Nenhum conceito atende ao conjunto.","muted"));row.append(members);
+    if(CAN_WRITE){
+      const actions=el("div",undefined,"collection-actions");actions.append(button("Editar",()=>editCollection(c)),button("Excluir",()=>{
+        if(!confirm("Excluir a coleção "+c.name+"? Os conceitos e o progresso não serão apagados."))return;
+        const wasActive=activeCollectionId===c.id;if(saveCollection({id:c.id,workspaceId,deleted:true})){if(wasActive)activateCollection("","collections");else renderCollections();}
+      }));row.append(actions);
+    }
+    root.append(row);
+  }
+}
+function editCollection(existing=null,seedId=""){
+  if(!CAN_WRITE||!studyView())return;
+  const root=$("collection-panel");root.replaceChildren();
+  const targetWorkspace=workspaceId;
+  root.append(el("h2",existing?"Editar coleção":"Nova coleção"));
+  const name=el("input");name.type="text";name.maxLength=100;name.value=existing?.name||"";name.placeholder="Nome da coleção";name.setAttribute("aria-label","Nome da coleção");
+  const kind=el("select");kind.append(new Option("Manual","manual"),new Option("Inteligente","smart"));kind.value=existing?.kind||"manual";kind.disabled=!!existing;
+  const field=(label,input)=>{const wrap=el("label",undefined,"collection-field");wrap.append(el("span",label),input);return wrap;};
+  root.append(field("Nome",name),field("Modalidade",kind));
+  const ids=new Set(existing?.members||[]);if(seedId)ids.add(seedId);
+  const manual=el("div"),search=el("input"),list=el("div",undefined,"collection-checklist"),counter=el("p",undefined,"muted");search.type="search";search.placeholder="Buscar conceitos";search.setAttribute("aria-label","Buscar conceitos para a coleção");
+  function drawMembers(){
+    const q=norm(search.value.trim());list.replaceChildren();
+    for(const c of concepts.filter(c=>!q||norm(c.term+" "+c.category).includes(q))){
+      const line=el("label",undefined,"check-line"),input=el("input");input.type="checkbox";input.checked=ids.has(c.id);
+      input.addEventListener("change",()=>{input.checked?ids.add(c.id):ids.delete(c.id);counter.textContent=ids.size+" selecionado(s)";});
+      line.append(input,el("span",c.term));list.append(line);
+    }
+    counter.textContent=ids.size+" selecionado(s)";
+  }
+  search.addEventListener("input",drawMembers);manual.append(search,counter,list);drawMembers();
+  const smart=el("div",undefined,"collection-rules"),fields={};
+  const choices=(key,label,options)=>{
+    const select=el("select");select.append(new Option("Sem restrição",""),...options.map(([v,t])=>new Option(t,String(v))));
+    select.value=String(existing?.rules?.[key]??"");fields[key]=select;smart.append(field(label,select));
+  };
+  smart.append(el("p","Todos os critérios escolhidos devem ser atendidos ao mesmo tempo. Os níveis 0 significam não classificado/avaliado.","muted"));
+  choices("importanceMin","Importância mínima",[1,2,3,4,5].map(n=>[n,IMPORTANCE_LABELS[n]]));
+  choices("confidenceMax","Confiança máxima",[0,1,2,3,4,5].map(n=>[n,n+" · "+CONFIDENCE_LABELS[n]]));
+  choices("interestMin","Interesse mínimo",[1,2,3,4,5].map(n=>[n,n+" · "+INTEREST_LABELS[n]]));
+  const errors=el("input");errors.type="number";errors.min="1";errors.max="1000000";errors.step="1";errors.placeholder="Sem restrição";errors.value=existing?.rules?.errorsMin??"";fields.errorsMin=errors;smart.append(field("Erros acumulados (mínimo)",errors));
+  const dueOnly=el("input");dueOnly.type="checkbox";dueOnly.checked=!!existing?.rules?.dueOnly;const dueLabel=el("label",undefined,"check-line");dueLabel.append(dueOnly,el("span","Somente revisões pendentes ou ainda não estudados"));smart.append(dueLabel);
+  choices("category","Categoria",[...new Set(concepts.map(c=>c.category))].sort(collator.compare).map(c=>[c,c]));
+  const preview=el("p",undefined,"muted");smart.append(preview);
+  function readRules(){const r={};for(const [k,v] of Object.entries(fields))if(v.value!=="")r[k]=k==="category"?v.value:Number(v.value);if(dueOnly.checked)r.dueOnly=true;return r;}
+  function refresh(){manual.hidden=kind.value!=="manual";smart.hidden=kind.value!=="smart";const r=readRules();preview.textContent=Object.keys(r).length?K.members({kind:"smart",rules:r},concepts,local).size+" conceitos atendem às regras":"Escolha ao menos uma regra.";}
+  kind.addEventListener("change",refresh);smart.addEventListener("input",refresh);smart.addEventListener("change",refresh);
+  root.append(manual,smart);refresh();
+  const actions=el("div",undefined,"collection-actions");
+  actions.append(button("Salvar coleção",()=>{
+    if(workspaceId!==targetWorkspace)return;
+    const record={id:existing?.id||K.newId(),workspaceId,name:name.value,kind:kind.value,...(kind.value==="manual"?{members:[...ids]}:{rules:readRules()})};
+    if(!name.value.trim()){note("Dê um nome à coleção.");name.focus();return;}
+    if(saveCollection(record)){renderCollections();note("Coleção salva.");}
+  },"primary"),button("Cancelar",renderCollections,"secondary"));root.append(actions);name.focus();
+}
+
 function selectMode(next) {
   if(!workspaceId)return;
   if(next==="manage"&&(!ownerMode||!CAN_WRITE))return;
   if(!studyView()&&next!=="dictionary"&&next!=="flashcards"&&next!=="graph"&&next!=="compare"&&next!=="representations")return;
   if(mode==="flashcards"&&next!=="flashcards")clearAssessmentReview(false);
-  mode=next;
-  for(const id of ["dictionary","flashcards","graph","compare","representations","matrix","evolution","assessment","manage"])$(id).hidden=id!==next;
+  mode=next;updateCollectionPicker();
+  for(const id of ["collections","dictionary","flashcards","graph","compare","representations","matrix","evolution","assessment","manage"])$(id).hidden=id!==next;
   document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===next)));
+  if(next==="collections")renderCollections();
   if(next==="dictionary")renderDictionary();
   if(next==="flashcards")resetQueue();
   if(next==="matrix")renderMatrix();
@@ -482,7 +619,7 @@ function dictionaryMatches() {
   const importance = $("importance-filter").value;
   const interest = $("interest-filter").value;
   const selectedOnly = $("selected-only").checked;
-  const collection = $("archive-view").checked ? archived : concepts;
+  const collection = activeCollection()?scopedConcepts():$("archive-view").checked ? archived : concepts;
   return collection.filter(c =>
     (!category || c.category === category) &&
     (!selectedOnly || importanceFor(c.id)>0) &&
@@ -493,19 +630,20 @@ function dictionaryMatches() {
   );
 }
 function updateSelectionCount(){
-  const count=concepts.filter(c=>importanceFor(c.id)>0).length;
+  const count=activeCollection()?scopedConcepts().length:concepts.filter(c=>importanceFor(c.id)>0).length;
   $("selected-count").textContent=count+" conceito"+(count===1?"":"s")+" ativo"+(count===1?"":"s")+" nos flashcards";
   $("archive-count").textContent=archived.length+" no acervo anterior";
   $("archive-note").hidden=!$("archive-view").checked;
   stats();
 }
 function renderDictionary(focusLetter=false){
+  updateCollectionPicker();
   const available=dictionaryMatches();
   const groups=new Map();
   for(const c of available){const letter=initialLetter(c);groups.set(letter,(groups.get(letter)||0)+1);}
   if(activeLetter&&!groups.has(activeLetter))activeLetter="";
   const searching=!!$("search").value.trim();
-  const matches=activeLetter?available.filter(c=>initialLetter(c)===activeLetter):searching?available:[];
+  const matches=activeLetter?available.filter(c=>initialLetter(c)===activeLetter):searching||activeCollection()?available:[];
   updateSelectionCount();
   $("clear").hidden=!searching;
   const alphabet=$("alphabet-index");
@@ -532,6 +670,7 @@ function renderDictionary(focusLetter=false){
     const actions=el("div",undefined,"entry-actions");
     if(CAN_WRITE&&ownerMode&&!activeIds.has(c.id))actions.append(button("Reativar",()=>reactivate(c)));
     if(CAN_WRITE&&ownerMode)actions.append(button("Editar",()=>openEditor(c)));
+    if(studyView()&&activeIds.has(c.id))actions.append(membershipControl(c));
     if(workspaceId==="italiano"&&phoneticMetadata.has(c.id))actions.append(button("Ver fonética",()=>openRepresentation(c.id)));
     else if(workspaceId==="olfato"&&olfactoryMetadata.has(c.id))actions.append(button("Ver representação",()=>openRepresentation(c.id)));
     else if(workspaceId==="python"&&window.LexiconRepresentations?.get(c.id)&&activeIds.has(c.id))actions.append(button("Ver código",()=>openRepresentation(c.id)));
@@ -541,10 +680,10 @@ function renderDictionary(focusLetter=false){
     if(c.example)article.append(el("p",c.example,"example"));
     article.append(el("span",c.category,"category"));
     if(studyView()){
-    article.append(importanceControl(c,()=>{updateSelectionCount();if($("importance-filter").value!==""||$("selected-only").checked){renderDictionary();$("importance-filter").focus();}}));
-    article.append(interestControl(c,()=>{if($("interest-filter").value!==""){renderDictionary();$("interest-filter").focus();}}));
+    article.append(importanceControl(c,()=>{updateSelectionCount();if(activeCollection()?.kind==="smart"||$("importance-filter").value!==""||$("selected-only").checked){renderDictionary();$("importance-filter").focus();}}));
+    article.append(interestControl(c,()=>{if(activeCollection()?.kind==="smart"||$("interest-filter").value!==""){renderDictionary();$("interest-filter").focus();}}));
     article.append(personalNote(c));
-    article.append(confidenceControl(c,()=>{if($("confidence-filter").value!==""){renderDictionary();$("confidence-filter").focus();}}));
+    article.append(confidenceControl(c,()=>{if(activeCollection()?.kind==="smart"||$("confidence-filter").value!==""){renderDictionary();$("confidence-filter").focus();}}));
     }
     const related=c.related.map(id=>conceptById.get(id)).filter(Boolean);
     if(related.length){
@@ -592,7 +731,7 @@ function openRepresentation(id){
 }
 function renderItalianRepresentations(){
   const root=$("representation-result"),field=$("representation-concept");
-  const q=norm($("representation-search").value.trim()),list=concepts.filter(c=>!q||norm(c.term+" "+c.definition+" "+c.category).includes(q));
+  const q=norm($("representation-search").value.trim()),list=scopedConcepts().filter(c=>!q||norm(c.term+" "+c.definition+" "+c.category).includes(q));
   const selected=field.value||representationFocus;
   field.replaceChildren(...list.map(c=>new Option(c.term,c.id)));
   const id=list.some(c=>c.id===selected)?selected:list[0]?.id||"";
@@ -609,7 +748,7 @@ function renderItalianRepresentations(){
 function renderOlfactoryRepresentations(){
   const root=$("representation-result"),field=$("representation-concept");
   const q=norm($("representation-search").value.trim());
-  const list=concepts.filter(c=>!q||norm(c.term+" "+c.definition+" "+c.category).includes(q));
+  const list=scopedConcepts().filter(c=>!q||norm(c.term+" "+c.definition+" "+c.category).includes(q));
   const selected=field.value||representationFocus;
   field.replaceChildren(...list.map(c=>new Option(c.term,c.id)));
   const id=list.some(c=>c.id===selected)?selected:list[0]?.id||"";
@@ -634,12 +773,12 @@ function renderRepresentations(){
   const data=window.LexiconRepresentations,root=$("representation-result"),field=$("representation-concept");
   if(!data){root.replaceChildren(el("p","Não foi possível carregar representations.js. Confira os arquivos da atualização.","muted"));return;}
   const q=norm($("representation-search").value.trim());
-  const list=concepts.filter(c=>!q||norm(c.term+" "+c.id+" "+c.category).includes(q));
+  const list=scopedConcepts().filter(c=>!q||norm(c.term+" "+c.id+" "+c.category).includes(q));
   const selected=field.value||representationFocus;
   field.replaceChildren(...list.map(c=>new Option(c.term+(data.get(c.id)?"":" (sem exemplos)"),c.id)));
   const id=list.some(c=>c.id===selected)?selected:list.find(c=>c.id==="parameter")?.id||list[0]?.id||"";
   field.value=id;field.disabled=!id;representationFocus=id;
-  const covered=concepts.filter(c=>data.get(c.id)).length;
+  const covered=scopedConcepts().filter(c=>data.get(c.id)).length;
   $("representation-count").textContent=covered+" conceitos ativos com exemplos · "+list.length+" nesta seleção";
   root.replaceChildren();
   const c=conceptById.get(id);if(!c){root.append(el("p","Nenhum conceito encontrado.","muted"));return;}
@@ -689,11 +828,11 @@ function renderCompare(){
   const guided=$("compare-mode").value!=="free",kind=$("compare-kind").value;
   $("compare-kind-wrap").hidden=!guided;
   let x=a.value||comparePair[0]||"parameter",y=b.value||comparePair[1]||"function-argument";
-  a.replaceChildren(...concepts.map(c=>new Option(c.term,c.id)));
-  if(!activeIds.has(x))x=concepts[0]?.id||"";
-  const rows=curatedPairs().filter(r=>!guided||!kind||r.kind===kind);
+  const list=scopedConcepts();a.replaceChildren(...list.map(c=>new Option(c.term,c.id)));
+  if(!list.some(c=>c.id===x))x=list[0]?.id||"";
+  const rows=scopedPairs().filter(r=>!guided||!kind||r.kind===kind);
   const matches=rows.filter(r=>r.a===x||r.b===x);
-  const options=guided?matches.map(r=>conceptById.get(C.other(r,x))):concepts.filter(c=>c.id!==x);
+  const options=guided?matches.map(r=>conceptById.get(C.other(r,x))):list.filter(c=>c.id!==x);
   b.replaceChildren(...options.map(c=>new Option(c.term,c.id)));
   if(!options.some(c=>c.id===y))y=options[0]?.id||"";
   if(!options.length)b.replaceChildren(new Option("Sem comparação disponível",""));
@@ -756,10 +895,11 @@ function renderCompare(){
 function weekStart(at){const d=new Date(at);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime();}
 function renderEvolution(){
   if(!studyView())return;
-  const state=local.learning,summary=$("evolution-summary"),chart=$("evolution-chart"),cal=$("evolution-calibration"),ratings=$("evolution-ratings");
+  const scope=collectionMembers(),ids=scopedConcepts(),match=id=>!scope||scope.has(id)||(()=>{const p=C.byKey(id);return p&&scope.has(p.a)&&scope.has(p.b);})();
+  const all=local.learning,state=scope?{...all,reviews:all.reviews.filter(r=>match(r.id)),ratings:all.ratings.filter(r=>scope.has(r.id)),notes:Object.fromEntries(Object.entries(all.notes).filter(([id])=>match(id)))}:all,summary=$("evolution-summary"),chart=$("evolution-chart"),cal=$("evolution-calibration"),ratings=$("evolution-ratings");
   summary.replaceChildren();chart.replaceChildren();cal.replaceChildren();ratings.replaceChildren();
   const total=state.reviews.length,good=state.reviews.filter(e=>e.grade==="good").length;
-  for(const [value,label] of [[total,"Revisões registradas"],[total?Math.round(good/total*100)+"%":"—","Lembrei (autoavaliação)"],[concepts.filter(c=>confidenceFor(c.id)===5).length,"Confiança 5 atual"],[Object.keys(state.notes).filter(id=>L.latest(state,id)).length,"Compreensões pessoais"]]){
+  for(const [value,label] of [[total,"Revisões registradas"],[total?Math.round(good/total*100)+"%":"—","Lembrei (autoavaliação)"],[ids.filter(c=>confidenceFor(c.id)===5).length,"Confiança 5 atual"],[Object.keys(state.notes).filter(id=>L.latest(state,id)).length,"Compreensões pessoais"]]){
     const box=el("div");box.append(el("strong",String(value)),el("small",label));summary.append(box);
   }
   const groups=new Map();
@@ -780,13 +920,13 @@ function renderEvolution(){
   const changesByWeek=new Map();
   for(const e of state.ratings){if(e.kind!=="confidence"||!activeIds.has(e.id))continue;const w=weekStart(e.at);changesByWeek.set(w,(changesByWeek.get(w)||0)+(e.level===5?1:0)-(e.previous===5?1:0));}
   const masterWeeks=[...changesByWeek.keys()].sort((a,b)=>b-a);
-  let mastered=concepts.filter(c=>confidenceFor(c.id)===5).length;
+  let mastered=ids.filter(c=>confidenceFor(c.id)===5).length;
   const masteryRows=[];
   for(const w of masterWeeks){masteryRows.push({w,count:mastered});mastered-=changesByWeek.get(w);}
   if(!masteryRows.length)mastery.append(el("p","A evolução de confiança começará com sua próxima alteração de nível.","muted"));
   else for(const {w,count} of masteryRows.slice(0,12).reverse()){
     const row=el("div",undefined,"evolution-row"),track=el("div",undefined,"evolution-track"),bar=el("span",undefined,"review-bar good");
-    bar.style.width=Math.max(0,Math.min(100,count/Math.max(1,concepts.length)*100))+"%";
+    bar.style.width=Math.max(0,Math.min(100,count/Math.max(1,ids.length)*100))+"%";
     track.append(bar);row.append(el("span",new Date(w).toLocaleDateString("pt-BR"),"muted"),track,el("span",String(count),"muted"));mastery.append(row);
   }
   const high=state.reviews.filter(e=>e.confidence>=4),missed=high.filter(e=>e.grade!=="good");
@@ -810,7 +950,7 @@ function clearAssessmentReview(reset=true){
   if(reset)resetQueue();
 }
 function reviewAssessmentErrors(ids){
-  const valid=new Set(ids.filter(id=>activeIds.has(id)));
+  const scope=collectionMembers();const valid=new Set(ids.filter(id=>activeIds.has(id)&&(!scope||scope.has(id))));
   if(!valid.size){note("Nenhum dos conceitos da avaliação está ativo neste workspace.");return;}
   assessmentReviewIds=valid;
   for(const id of ["study-category","study-importance","study-confidence","study-interest"])$(id).value="";
@@ -819,17 +959,17 @@ function reviewAssessmentErrors(ids){
   selectMode("flashcards");
 }
 function studyConcepts(){
-  if(assessmentReviewIds)return concepts.filter(c=>assessmentReviewIds.has(c.id));
-  const cat=$("study-category").value;if(!studyView())return concepts.filter(c=>!cat||c.category===cat);
+  if(assessmentReviewIds)return scopedConcepts().filter(c=>assessmentReviewIds.has(c.id));
+  const cat=$("study-category").value;if(!studyView())return scopedConcepts().filter(c=>!cat||c.category===cat);
   const imp=$("study-importance").value,conf=$("study-confidence").value,interest=$("study-interest").value;
-  const entire=guestMode&&$("study-mode").value==="catalog";
-  return concepts.filter(c=>(entire||importanceFor(c.id)>0)&&(!cat||c.category===cat)&&(!imp||importanceFor(c.id)===Number(imp))&&(!conf||confidenceFor(c.id)===Number(conf))&&(!interest||interestFor(c.id)===Number(interest)));
+  const entire=!!activeCollection()||guestMode&&$("study-mode").value==="catalog";
+  return scopedConcepts().filter(c=>(entire||importanceFor(c.id)>0)&&(!cat||c.category===cat)&&(!imp||importanceFor(c.id)===Number(imp))&&(!conf||confidenceFor(c.id)===Number(conf))&&(!interest||interestFor(c.id)===Number(interest)));
 }
 function studyCards(){
   const list=studyConcepts(),format=studyFormat();
   if(format!=="relational"&&format!=="differential")return list;
   const eligible=new Map(list.map(c=>[c.id,c]));
-  return curatedPairs().filter(r=>format==="relational"||["differential","opposition"].includes(r.kind))
+  return scopedPairs().filter(r=>format==="relational"||["differential","opposition"].includes(r.kind))
     .map(r=>{const anchor=eligible.get(r.a)||eligible.get(r.b);return anchor?{...anchor,comparison:r,reviewKey:C.key(r)}:null;}).filter(Boolean);
 }
 function needOrder(a,b) {
@@ -845,7 +985,7 @@ function applyStudyOrder(list){
   if(order==="confidence")list.sort((a,b)=>(confidenceFor(a.id)||6)-(confidenceFor(b.id)||6)||collator.compare(a.term,b.term));
   return list;
 }
-function matrixConcepts(){const cat=$("matrix-category").value,interest=$("matrix-interest").value;return concepts.filter(c=>(!cat||c.category===cat)&&(!interest||interestFor(c.id)===Number(interest)));}
+function matrixConcepts(){const cat=$("matrix-category").value,interest=$("matrix-interest").value;return scopedConcepts().filter(c=>(!cat||c.category===cat)&&(!interest||interestFor(c.id)===Number(interest)));}
 function renderMatrix(){
   const list=matrixConcepts(),table=$("matrix-table");table.replaceChildren();
   const head=el("tr");const corner=el("th","Importância");corner.scope="col";head.append(corner);
@@ -901,6 +1041,16 @@ function resetQueue(shuffle=false){
   position=0;revealed=false;resetRecall();renderCard();
 }
 function cardRatingChanged(c){
+  updateCollectionPicker();
+  if(activeCollection()?.kind==="smart"){
+    const keep=new Set(studyCards().map(reviewId));
+    const key=reviewId(c),prev=position;
+    queue=queue.filter(x=>keep.has(reviewId(x)));
+    const index=queue.findIndex(x=>reviewId(x)===key);
+    if(index>=0){position=index;renderCard();}
+    else{position=Math.min(prev,Math.max(0,queue.length-1));revealed=false;resetRecall();renderCard();}
+    return;
+  }
   if(!studyCards().some(x=>reviewId(x)===reviewId(c)&&x.id===c.id)){
     queue.splice(position,1);
     position=Math.min(position,Math.max(0,queue.length-1));
@@ -911,7 +1061,7 @@ function cardRatingChanged(c){
 function resetRecall(){$("recall-answer").value="";}
 function studyFormat(){return L.MODES[$("study-format").value]?$("study-format").value:"definition";}
 function renderCard(){
-  stats();
+  updateCollectionPicker();stats();
   const c=queue[position];
   $("recall-panel").hidden=!c;
   $("card").hidden=!c;$("empty").hidden=!!c;$("restart").hidden=!!c;
@@ -959,7 +1109,7 @@ function grade(value){
   local.progress[reviewId(c)]={interval,due:Date.now()+interval*DAY};
   L.recordReview(local.learning,reviewId(c),value,studyFormat(),confidenceFor(c.id),importanceFor(c.id),interestFor(c.id));
   persist();
-  queue.splice(position,1);position=Math.min(position,Math.max(0,queue.length-1));revealed=false;resetRecall();renderCard();
+  queue.splice(position,1);if(activeCollection()){const keep=new Set(studyCards().map(reviewId));queue=queue.filter(c=>keep.has(reviewId(c)));}position=Math.min(position,Math.max(0,queue.length-1));revealed=false;resetRecall();renderCard();
 }
 function relationOptions(related=[],exclude=""){
   const list=$("relation-options");const fragment=document.createDocumentFragment();
@@ -1010,7 +1160,7 @@ async function importFile(){
     const importance=Array.isArray(parsed)||parsed.importance===undefined?null:validateConfidence(parsed.importance);
     const interest=Array.isArray(parsed)||parsed.interest===undefined?null:validateConfidence(parsed.interest);
     const learning=Array.isArray(parsed)||parsed.learning===undefined?null:L.validate(parsed.learning);
-    if(learning)validateAssessmentScope(targetWorkspace,learning.assessments);
+    if(learning){validateAssessmentScope(targetWorkspace,learning.assessments);K.assertScope(learning.collections,targetWorkspace,x=>{if(targetWorkspace!=="python"&&!scopedId(targetWorkspace,x,false))throw Error("Coleção de outro workspace.");});}
     if(targetWorkspace!=="python")validateScopedState(targetWorkspace,{...blankLocal(),overrides:incoming,progress,selected:selected||[],confidence:confidence||{},importance:importance||{},interest:interest||{},learning:learning||L.blank()});
     const ids=new Set(incoming.map(c=>c.id));
     if(!confirm(`Importar ${incoming.length} conceitos para ${registry.name(targetWorkspace)}? Os mesmos IDs serão atualizados e sincronizados.`))return;
@@ -1029,7 +1179,7 @@ async function importFile(){
 // Validate the HTML before accessing any controls. This also gives
 // an actionable message if only script.js was updated on GitHub Pages.
 const REQUIRED_IDS = [
-  "dictionary", "flashcards", "matrix", "manage", "search", "category",
+  "dictionary", "flashcards", "matrix", "manage", "search", "category", "collections", "collection-panel", "collection-scope", "collection-select", "collection-count", "study-all-option",
   "guest-panel", "guest-status", "guest-export", "guest-file", "guest-import", "study-catalog-option",
   "assessment","assessment-content","assessment-review-banner","assessment-review-end",
   "workspace-subtitle", "olfactory-legend", "workspace-cloud-panel", "workspace-cloud-name", "workspace-cloud-status", "workspace-sync-now", "workspace-snapshot-export", "workspace-draft-export", "workspace-previous-export", "workspace-draft-discard", "workspace-snapshot-reload", "italian-study-status", "archive-view-label", "workspace-picker", "workspace-toggle", "workspace-list", "workspace-current-name", "representation-heading-title", "python-token-legend",
@@ -1057,6 +1207,7 @@ function on(id, event, handler) {
 }
 
 function bindEvents() {
+  on("collection-select","change",()=>activateCollection($("collection-select").value));
   document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
     try { selectMode(b.dataset.mode); } catch (error) { reportError(error); }
   }));
@@ -1069,6 +1220,7 @@ function bindEvents() {
     on(id, "change", () => {if(id!=="study-order")clearAssessmentReview(false);resetQueue();});
   }
   on("archive-view","change",()=>{
+    if($("archive-view").checked&&activeCollectionId){activeCollectionId="";updateCollectionPicker();}
     activeLetter="";
     $("category").value="";
     updateCategories();
@@ -1169,6 +1321,7 @@ function validateAssessmentScope(id,tests){
 function validatePythonState(raw){
   const v=validateCloudState(raw);
   validateAssessmentScope("python",v.learning.assessments);
+  K.assertScope(v.learning.collections,"python",()=>{});
   return v;
 }
 function validateScopedState(id,raw){
@@ -1180,6 +1333,7 @@ function validateScopedState(id,raw){
   for(const e of [...v.learning.reviews,...v.learning.ratings])check(e.id);
   for(const key of Object.keys(v.learning.types))key.split("|").forEach(x=>check(x,false));
   validateAssessmentScope(id,v.learning.assessments);
+  K.assertScope(v.learning.collections,id,x=>check(x,false));
   return v;
 }
 async function setupWorkspacePrivate(w,access){
@@ -1324,7 +1478,7 @@ async function init() {
   }
   assessment=window.LexiconAssessment.mount({
     context:()=>({
-      workspaceId,concepts,comparisons:curatedPairs(),history:local.learning.assessments,
+      workspaceId,concepts:scopedConcepts(),comparisons:scopedPairs(),history:local.learning.assessments,collection:activeCollection(),
       studied:new Set([...Object.keys(local.progress),...Object.keys(local.learning.notes),...local.learning.reviews.map(x=>x.id)]),
       confidence:confidenceFor,canWrite:CAN_WRITE&&studyView(),owner:ownerMode
     }),
@@ -1335,7 +1489,7 @@ async function init() {
         validateAssessmentScope(workspaceId,[validated]);
         local.learning.assessments.push(validated);
       }
-      return persist();
+      const saved=persist();updateCollectionPicker();return saved;
     },
     openConcept:showConcept,compare:openComparison,review:reviewAssessmentErrors,exportResult:t=>download("lexicon-avaliacao-"+workspaceId+".json",t)
   });
@@ -1343,7 +1497,7 @@ async function init() {
   if(guestMode)bindGuest();
   bindWorkspaces();
   if(window.LexiconGraph)graph=window.LexiconGraph.mount({
-    getConcepts:()=>concepts, isOwner:()=>studyView(),
+    getConcepts:scopedConcepts, isOwner:()=>studyView(),
     getConfidence:confidenceFor, getImportance:importanceFor, getInterest:interestFor,
     openConcept:showConcept, openComparison,
     getAnnotation:(from,to)=>studyView()?local.learning.types[from+"|"+to]?.type:undefined,
