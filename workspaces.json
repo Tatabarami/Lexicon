@@ -24,5 +24,15 @@
     "idPrefix": "olf-",
     "default": true,
     "setup": "setup-olfato.sql"
+  },
+  {
+    "id": "filosofia",
+    "name": "Filosofia da Percepção",
+    "label": "Workspace de Filosofia da Percepção",
+    "active": true,
+    "catalog": "catalogs/filosofia.json",
+    "privateData": true,
+    "idPrefix": "fil-",
+    "setup": "setup-filosofia.sql"
   }
 ]

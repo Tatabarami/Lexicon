@@ -1,7 +1,7 @@
 /* Offline is a separate local study session; the online admin session is not changed. */
 (function(){
 "use strict";
-const VERSION="12.2",button=document.getElementById("offline-toggle"),status=document.getElementById("offline-status");
+const VERSION="12.3",button=document.getElementById("offline-toggle"),status=document.getElementById("offline-status");
 if(!button||!status)return;
 const offline=new URLSearchParams(location.search).get("offline")==="1";
 const setStatus=text=>{status.textContent=text;status.hidden=!text;};

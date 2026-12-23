@@ -3,7 +3,7 @@
 "use strict";
 
 let workspaceConfig=null,registry=null,workspaceId="";
-const catalogs=new Map(),phoneticMetadata=new Map(),olfactoryMetadata=new Map(),workspacePrivate=new Map();
+const catalogs=new Map(),phoneticMetadata=new Map(),olfactoryMetadata=new Map(),philosophyMetadata=new Map(),workspacePrivate=new Map();
 let originalSnapshot=null,privateSnapshot=null;
 let CAN_WRITE=false;
 let publishedOK=false,archiveOK=false;
@@ -277,6 +277,16 @@ function definitionLayers(c,showPending=false){
     const level3=el("details",undefined,"definition-layer");
     level3.append(el("summary","Explicação extensa"),el("p",readableDefinition(c.referenceDefinition)||(c.referenceSource?"Consulte a referência original.":"Explicação extensa ainda não cadastrada."),"reference-copy"));
     const source3=sourceLine(c.referenceSource);if(source3)level3.append(source3);
+    if(workspaceId==="filosofia"){
+      const refs=philosophyMetadata.get(c.id)?.sources||[];
+      if(refs.length){
+        const bibliography=el("div",undefined,"definition-source");
+        bibliography.append(el("p","Bibliografia e leituras de referência"));
+        const list=el("ul");
+        for(const ref of refs){const li=el("li"),a=el("a",ref.label);a.href=ref.url;a.target="_blank";a.rel="noopener noreferrer";li.append(a);list.append(li);}
+        bibliography.append(list);level3.append(bibliography);
+      }
+    }
     level2.append(level3);
   }
   return level2;
@@ -410,7 +420,7 @@ function openWorkspace(id){
   $("workspace-subtitle").hidden=false;
   for(const field of ["search","category","study-category","representation-search","representation-concept","compare-a","compare-b","recall-answer"])$(field).value="";
   $("study-format").value="definition";$("graph-filter").value="all";$("compare-mode").value="guided";$("compare-kind").value="";
-  $("representation-heading-title").textContent=id==="python"?"Representações em código-fonte":id==="italiano"?"Representações fonéticas":id==="olfato"?"Representações da ciência olfativa":"Representações";
+  $("representation-heading-title").textContent=id==="python"?"Representações em código-fonte":id==="italiano"?"Representações fonéticas":id==="olfato"?"Representações da ciência olfativa":id==="filosofia"?"Representações analíticas":"Representações";
   $("python-token-legend").hidden=id!=="python";
   $("italian-phonetic-legend").hidden=id!=="italiano";
   $("olfactory-legend").hidden=id!=="olfato";
@@ -673,6 +683,7 @@ function renderDictionary(focusLetter=false){
     if(studyView()&&activeIds.has(c.id))actions.append(membershipControl(c));
     if(workspaceId==="italiano"&&phoneticMetadata.has(c.id))actions.append(button("Ver fonética",()=>openRepresentation(c.id)));
     else if(workspaceId==="olfato"&&olfactoryMetadata.has(c.id))actions.append(button("Ver representação",()=>openRepresentation(c.id)));
+    else if(workspaceId==="filosofia"&&philosophyMetadata.has(c.id))actions.append(button("Ver representação",()=>openRepresentation(c.id)));
     else if(workspaceId==="python"&&window.LexiconRepresentations?.get(c.id)&&activeIds.has(c.id))actions.append(button("Ver código",()=>openRepresentation(c.id)));
     head.append(title,actions);
     article.append(head,el("p",L.questionText(c)||"Definição pendente",c.definition?"":"pending"));
@@ -767,7 +778,29 @@ function renderOlfactoryRepresentations(){
   if(links.length){const line=el("div",undefined,"related");line.append(el("span","Conceitos relacionados:","muted"));for(const related of links)line.append(button(related.term,()=>showConcept(related.id)));root.append(line);}
   const source=sourceLine(c.referenceSource||c.deepSource);if(source)root.append(source);
 }
+function renderPhilosophyRepresentations(){
+  const root=$("representation-result"),field=$("representation-concept");
+  const q=norm($("representation-search").value.trim());
+  const list=scopedConcepts().filter(c=>!q||norm(c.term+" "+c.definition+" "+c.category).includes(q));
+  const selected=field.value||representationFocus;
+  field.replaceChildren(...list.map(c=>new Option(c.term,c.id)));
+  const id=list.some(c=>c.id===selected)?selected:list[0]?.id||"";
+  field.value=id;field.disabled=!id;representationFocus=id;
+  $("representation-count").textContent=list.length+" conceitos nesta seleção";
+  root.replaceChildren();
+  const c=conceptById.get(id),meta=philosophyMetadata.get(id);
+  if(!c){root.append(el("p","Nenhum conceito encontrado.","muted"));return;}
+  const head=el("div",undefined,"representation-heading");
+  head.append(el("h3",c.term),button("Abrir verbete",()=>showConcept(id)));root.append(head,el("p",c.definition));
+  if(!meta){root.append(el("p","Representação ainda não cadastrada.","muted"));return;}
+  for(const item of meta.representations){
+    const panel=el("article",undefined,"representation-example");
+    panel.append(el("h4",item.title),el("p",item.text));root.append(panel);
+  }
+  const source=sourceLine(c.deepSource);if(source)root.append(source);
+}
 function renderRepresentations(){
+  if(workspaceId==="filosofia"){renderPhilosophyRepresentations();return;}
   if(workspaceId==="olfato"){renderOlfactoryRepresentations();return;}
   if(workspaceId==="italiano"){renderItalianRepresentations();return;}
   const data=window.LexiconRepresentations,root=$("representation-result"),field=$("representation-concept");
@@ -819,7 +852,7 @@ function openComparison(a,b){
 let comparePair=[];
 function comparisonSources(r){
   const p=el("div",undefined,"comparison-sources");
-  p.append(el("span",workspaceId==="italiano"?"Referência lexical · ":workspaceId==="olfato"?"Referência científica · ":"Documentação oficial do Python · ","muted"),sourceLine(r.source));
+  p.append(el("span",workspaceId==="italiano"?"Referência lexical · ":workspaceId==="olfato"?"Referência científica · ":workspaceId==="filosofia"?"Referência filosófica · ":"Documentação oficial do Python · ","muted"),sourceLine(r.source));
   if(r.extraSource)p.append(sourceLine(r.extraSource));
   return p;
 }
@@ -1464,6 +1497,12 @@ async function init() {
       if(w.id==="olfato")for(let i=0;i<entries.length;i++){
         const item=raw[i];if(typeof item.representation!=="string"||!item.representation.trim()||typeof item.representationType!=="string")throw Error("Representação olfativa ausente.");
         olfactoryMetadata.set(entries[i].id,{model:item.representation,type:item.representationType});
+      }
+      if(w.id==="filosofia")for(let i=0;i<entries.length;i++){
+        const item=raw[i];
+        if(!Array.isArray(item.representations)||item.representations.length!==3||item.representations.some(r=>!r||typeof r.title!=="string"||!r.title.trim()||typeof r.text!=="string"||!r.text.trim()))throw Error("Representações filosóficas inválidas.");
+        if(!Array.isArray(item.sources)||!item.sources.length||item.sources.some(r=>!r||typeof r.label!=="string"||!r.label.trim()||!safeSource(r.url)))throw Error("Bibliografia filosófica inválida.");
+        philosophyMetadata.set(entries[i].id,{representations:item.representations.map(r=>({title:r.title,text:r.text})),sources:item.sources.map(r=>({label:r.label,url:safeSource(r.url)}))});
       }
       if(w.id==="italiano")for(let i=0;i<entries.length;i++){
         const item=raw[i];if(typeof item.phonetics!=="string"||!item.phonetics.trim())throw Error("Representação fonética ausente.");
