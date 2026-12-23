@@ -1,6 +1,6 @@
 /* Lexicon — opt-in local copy of public resources. Never cache cloud/auth responses. */
 "use strict";
-const VERSION="12.4.1";
+const VERSION="12.4.2";
 const BASE=new URL(self.registration.scope);
 const CACHE="lexicon-offline:"+BASE.pathname+":"+VERSION;
 const INDEX=new URL("index.html",BASE).href;
@@ -21,7 +21,7 @@ async function prepare(){
   if(shell===html)throw Error("Não foi possível isolar o cliente de autenticação.");
   // Follow the exact versioned local script and stylesheet URLs in the published page.
   const resources=[...shell.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/gi)].map(m=>new URL(m[1],BASE)).filter(u=>u.origin===BASE.origin&&u.pathname.startsWith(BASE.pathname)).map(u=>u.href);
-  const configResponse=await fetch(localURL("workspaces.json"),{cache:"reload",credentials:"same-origin"});
+  const configResponse=await fetch(localURL("catalogs/workspaces.json"),{cache:"reload",credentials:"same-origin"});
   if(!configResponse.ok)throw Error("Configuração indisponível.");
   const config=await configResponse.clone().json();
   if(!Array.isArray(config))throw Error("Configuração inválida.");
@@ -29,13 +29,13 @@ async function prepare(){
     if(!/^catalogs\/[a-z0-9_-]+\.json$/.test(w.catalog))throw Error("Catálogo indisponível: "+w.name);
     resources.push(localURL(w.catalog));
   }
-  resources.push(localURL("concepts.json"),localURL("archived-concepts.json"));
+  resources.push(localURL("catalogs/python.json"),localURL("catalogs/python_archived.json"));
   const urls=[...new Set(resources)];
   // addAll fails as a unit if any required resource is unavailable.
   await cache.addAll(urls.map(url=>new Request(url,{cache:"reload",credentials:"same-origin"})));
-  await cache.put(localURL("workspaces.json"),configResponse);
+  await cache.put(localURL("catalogs/workspaces.json"),configResponse);
   await cache.put(OFFLINE,new Response(shell,{headers:{"Content-Type":"text/html; charset=utf-8"}}));
-  await cache.put(MANIFEST,new Response(JSON.stringify([OFFLINE,localURL("workspaces.json"),...urls]),{headers:{"Content-Type":"application/json"}}));
+  await cache.put(MANIFEST,new Response(JSON.stringify([OFFLINE,localURL("catalogs/workspaces.json"),...urls]),{headers:{"Content-Type":"application/json"}}));
 }
 self.addEventListener("install",event=>event.waitUntil((async()=>{
   try{await prepare();await self.skipWaiting();}catch(e){await caches.delete(CACHE);throw e;}

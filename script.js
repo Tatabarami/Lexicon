@@ -1414,17 +1414,17 @@ async function init() {
   guestMode=access.role!=="owner";
   $("study-mode").value="all";$("study-order").value="manual";
   try {
-    const response = await fetch("./concepts.json", {cache: "no-cache"});
+    const response = await fetch("./catalogs/python.json", {cache: "no-cache"});
     if (!response.ok) throw new Error("HTTP " + response.status);
     base = validate(await response.json());publishedOK=true;
   } catch (error) {
-    console.error("[Lexicon] concepts.json:", error);
+    console.error("[Lexicon] catalogs/python.json:", error);
     note(location.protocol === "file:"
       ? "Abra o site pelo GitHub Pages ou por um servidor local; o navegador pode bloquear JSON local."
-      : "Não foi possível carregar concepts.json: " + error.message + ". Verifique o arquivo no GitHub.");
+      : "Não foi possível carregar catalogs/python.json: " + error.message + ". Verifique o arquivo no GitHub.");
   }
   if(access.role==="owner")try {
-    const response=await fetch("./archived-concepts.json",{cache:"no-cache"});
+    const response=await fetch("./catalogs/python_archived.json",{cache:"no-cache"});
     if(!response.ok)throw Error("HTTP "+response.status);
     archiveBase=validate(await response.json());archiveOK=true;
   } catch(error) {
@@ -1483,8 +1483,8 @@ async function init() {
       $("cloud-status").textContent="Edição indisponível: "+(error.message||"consulta indisponível");
     }
   }
-  const configResponse=await fetch("./workspaces.json",{cache:"no-cache"});
-  if(!configResponse.ok)throw Error("workspaces.json: HTTP "+configResponse.status);
+  const configResponse=await fetch("./catalogs/workspaces.json",{cache:"no-cache"});
+  if(!configResponse.ok)throw Error("catalogs/workspaces.json: HTTP "+configResponse.status);
   workspaceConfig=await configResponse.json();
   // The config defines catalog paths, not a cross-workspace data model.
   for(const w of workspaceConfig){
